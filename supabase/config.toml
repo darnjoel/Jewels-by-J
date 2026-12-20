@@ -1,0 +1,7 @@
+project_id = "jewels-by-j"
+
+[functions.store-api]
+verify_jwt = false
+
+[functions.paystack-webhook]
+verify_jwt = false

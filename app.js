@@ -22,14 +22,10 @@ const SITE_CONFIG = {
         broadcastTemplateId: "template_atxjn5f", // Promos, Drops & Welcome Subscriptions
         publicKey: "H29CgoFchjgsnL_0S"
     },
-    // ── Firebase Database Security & Auth Vault ──
-    firebase: {
-        apiKey: "AIzaSyB3_JewelsByJ_SecurityVault2026",
-        authDomain: "jewels-by-j-store.firebaseapp.com",
-        projectId: "jewels-by-j-store",
-        storageBucket: "jewels-by-j-store.appspot.com",
-        messagingSenderId: "982736412034",
-        appId: "1:982736412034:web:7f6a9c1e3b5d2048"
+    // Set these public values from the Supabase project's API settings.
+    supabase: {
+        url: "https://bytncjuizknwwqwsekwr.supabase.co",
+        anonKey: "sb_publishable_NAxX7SGz1ZQPUmJdnvV2Eg_SP8WiUa3"
     }
 };
 
@@ -401,64 +397,8 @@ if (storeReviews.length > 0 && storeReviews.every(r => r.id === "rev_1" || r.id 
 }
 
 // ── Store Orders State (Feature #6 & #8) ──
-let storeOrders = JSON.parse(localStorage.getItem("j_orders") || "null");
-if (!storeOrders) {
-    storeOrders = [
-        {
-            id: "JBJ-20261029-001",
-            date: "2026-10-29 14:20",
-            customerName: "Ama Serwaa",
-            customerPhone: "+233 59 325 2913",
-            customerEmail: "client@jewelsbyj.com",
-            address: "East Legon, near Melcom, Accra",
-            region: "accra-std",
-            regionName: "Greater Accra (Metro)",
-            deliveryFee: 0,
-            items: [
-                { title: "Jerrilyn Duo Butterfly Nameplates", option: "18\"", qty: 1, price: 380, img: "images/jerrilyn.jpg" }
-            ],
-            subtotal: 380,
-            total: 380,
-            paymentMethod: "MTN MoMo",
-            paymentRef: "MOMO-MTN-91283",
-            notes: "Custom name 'Jerrilyn' in gold vermeil",
-            status: "In Transit",
-            statusCode: "transit",
-            timeline: "Expected delivery tomorrow between 10am - 2pm via express rider"
-        },
-        {
-            id: "JBJ-20261028-084",
-            date: "2026-10-28 11:05",
-            customerName: "Kofi Owusu",
-            customerPhone: "0593252913",
-            customerEmail: "kofi@example.com",
-            address: "KNUST Campus, Commercial Area, Kumasi",
-            region: "kumasi",
-            regionName: "Kumasi (Ashanti Region)",
-            deliveryFee: 0,
-            items: [
-                { title: "Selorm Custom Silver Cuban ID Bracelet", option: "7.5\"", qty: 1, price: 390, img: "images/B1.jpg" }
-            ],
-            subtotal: 390,
-            total: 390,
-            paymentMethod: "Visa Card",
-            paymentRef: "CARD-AUTH-88219",
-            notes: "Engrave 'Selorm' in bold block capital",
-            status: "Crafting in Studio",
-            statusCode: "crafting",
-            timeline: "In hand-polishing and silver engraving. Dispatches Thursday"
-        }
-    ];
-    localStorage.setItem("j_orders", JSON.stringify(storeOrders));
-}
-
-// Normalize stored orders so delivery fees are never added to customer total
-if (Array.isArray(storeOrders)) {
-    storeOrders.forEach(ord => {
-        ord.deliveryFee = 0;
-        if (ord.subtotal) ord.total = ord.subtotal;
-    });
-}
+localStorage.removeItem("j_orders");
+let storeOrders = [];
 
 // ── Store Settings (Feature #7 & #8) ──
 let storeSettings = JSON.parse(localStorage.getItem("j_settings") || "null");
@@ -467,8 +407,6 @@ if (!storeSettings) {
         whatsappNumber: SITE_CONFIG.whatsappNumber,
         email: SITE_CONFIG.email,
         freeDeliveryThreshold: SITE_CONFIG.freeDeliveryThreshold,
-        adminPIN: "2023",
-        paystackPublicKey: "",
         momoMerchantNumber: "0593252913",
         momoMerchantName: "Jewels by J (Jerrilyn Mensah)",
         cloudSyncUrl: "",
@@ -491,9 +429,6 @@ if (!storeSettings) {
     };
     localStorage.setItem("j_settings", JSON.stringify(storeSettings));
 } else {
-    // Always guarantee admin PIN is 2023
-    storeSettings.adminPIN = "2023";
-    if (storeSettings.paystackPublicKey === undefined) storeSettings.paystackPublicKey = "";
     if (!storeSettings.whatsappNumber || storeSettings.whatsappNumber === "233500594879") {
         storeSettings.whatsappNumber = "233593252913";
     }
@@ -558,53 +493,10 @@ let currentAdminMessageFilter = "all";
 let adminInboxSearchQuery = "";
 let currentViewingMessageId = null;
 
-// ── Registered Users Database Vault (Firebase & Local Security) ──
-let registeredUsers = JSON.parse(localStorage.getItem("j_users_db") || "null");
-if (!registeredUsers || !Array.isArray(registeredUsers) || registeredUsers.length === 0) {
-    registeredUsers = [
-        {
-            uid: "usr_admin_001",
-            name: "Jerrilyn Mensah",
-            email: "mensahjerrilyn@gmail.com",
-            phone: "+233 59 325 2913",
-            passwordHash: "2023",
-            role: "admin",
-            createdAt: "2026-10-01 09:00"
-        },
-        {
-            uid: "usr_demo_002",
-            name: "Ama Serwaa",
-            email: "ama@example.com",
-            phone: "+233 54 123 4567",
-            passwordHash: "password123",
-            role: "customer",
-            createdAt: "2026-10-15 14:30"
-        }
-    ];
-}
-// Guarantee admin account mensahjerrilyn@gmail.com is present with PIN/password 2023 and role admin
-const adminUserIndex = registeredUsers.findIndex(u => u.email && u.email.toLowerCase() === "mensahjerrilyn@gmail.com");
-if (adminUserIndex >= 0) {
-    registeredUsers[adminUserIndex].passwordHash = "2023";
-    registeredUsers[adminUserIndex].role = "admin";
-} else {
-    registeredUsers.unshift({
-        uid: "usr_admin_001",
-        name: "Jerrilyn Mensah",
-        email: "mensahjerrilyn@gmail.com",
-        phone: "+233 59 325 2913",
-        passwordHash: "2023",
-        role: "admin",
-        createdAt: "2026-10-01 09:00"
-    });
-}
-localStorage.setItem("j_users_db", JSON.stringify(registeredUsers));
+localStorage.removeItem("j_users_db");
 
-// Firebase Global References
-let firebaseApp = null;
-let firebaseAuth = null;
-let firebaseDb = null;
-let isFirebaseReady = false;
+let supabaseClient = null;
+let isSupabaseReady = false;
 
 // ── Application State ──
 let currentCategory = "all";
@@ -612,15 +504,10 @@ let currentSort = "featured";
 let searchQuery = "";
 let cart = JSON.parse(localStorage.getItem("j_cart") || "[]");
 let wishlist = JSON.parse(localStorage.getItem("j_wishlist") || "[]");
-let currentUser = JSON.parse(localStorage.getItem("j_user") || "null");
-if (currentUser && currentUser.email && currentUser.email.toLowerCase() === "mensahjerrilyn@gmail.com") {
-    currentUser.role = "admin";
-}
+let currentUser = null;
 
 function isAdminUser() {
-    if (!currentUser || !currentUser.email) return false;
-    const cleanEmail = currentUser.email.trim().toLowerCase();
-    return cleanEmail === "mensahjerrilyn@gmail.com" || currentUser.role === "admin";
+    return !!currentUser?.isAdmin;
 }
 let quickViewProduct = null;
 let quickViewSelectedOption = null;
@@ -658,6 +545,7 @@ let checkoutState = {
     momoProvider: "mtn",
     customerInfo: null,
     pendingOrder: null,
+    pendingPaymentReference: null,
     simTimer: null
 };
 
@@ -675,7 +563,7 @@ document.addEventListener("DOMContentLoaded", () => {
     initClientCam();
     initCartDrawer();
     initQuickViewModal();
-    initFirebase();
+    initSupabase();
     initAuthSystem();
     initLightbox();
     initContactForm();
@@ -727,6 +615,17 @@ document.addEventListener("DOMContentLoaded", () => {
         setTimeout(() => {
             trackSpecificOrder(trackParam.trim(), "");
         }, 150);
+    }
+
+    const paystackReference = params.get("reference") || params.get("trxref");
+    if (paystackReference) {
+        params.delete("reference");
+        params.delete("trxref");
+        params.delete("status");
+        const remainingQuery = params.toString();
+        const cleanedUrl = `${window.location.pathname}${remainingQuery ? `?${remainingQuery}` : ""}${window.location.hash}`;
+        window.history.replaceState(null, "", cleanedUrl);
+        handlePaystackReturn(paystackReference);
     }
 });
 
@@ -2680,117 +2579,71 @@ function deleteAdminReview(reviewId) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// FIREBASE SECURITY & USER DATABASE VAULT
+// SUPABASE AUTHENTICATION & ORDER SERVICE
 // ═══════════════════════════════════════════════════════════════════════════
-function initFirebase() {
+function applySupabaseUser(user) {
+    if (!user) {
+        currentUser = null;
+        localStorage.removeItem("j_user");
+        lockAdminDashboard(false);
+        updateAuthUI();
+        return;
+    }
+
+    const metadata = user.user_metadata || {};
+    const savedProfile = JSON.parse(localStorage.getItem("j_user") || "null");
+    const isAdmin = user.app_metadata?.admin === true;
+    currentUser = {
+        uid: user.id,
+        name: metadata.name || metadata.full_name ||
+            (savedProfile?.uid === user.id ? savedProfile.name : "") || user.email || "",
+        email: user.email || "",
+        phone: metadata.phone || (savedProfile?.uid === user.id ? savedProfile.phone : "") || "",
+        emailVerified: Boolean(user.email_confirmed_at),
+        isAdmin,
+    };
+    localStorage.setItem("j_user", JSON.stringify(currentUser));
+    updateAuthUI();
+    if (isAdmin) {
+        unlockAdminDashboard(false);
+        setTimeout(() => pullRemoteOrdersFromCloud(), 0);
+    } else {
+        lockAdminDashboard(false);
+    }
+}
+
+function initSupabase() {
+    const config = SITE_CONFIG.supabase;
+    if (
+        typeof window.supabase === "undefined" ||
+        !config?.url ||
+        !config?.anonKey
+    ) {
+        console.error("Supabase is not configured. Add the project URL and publishable anon key to SITE_CONFIG.supabase.");
+        isSupabaseReady = false;
+        return;
+    }
+
     try {
-        if (typeof firebase !== "undefined" && SITE_CONFIG.firebase) {
-            if (!firebase.apps || !firebase.apps.length) {
-                firebaseApp = firebase.initializeApp(SITE_CONFIG.firebase);
-            } else {
-                firebaseApp = firebase.app();
-            }
-            if (typeof firebase.auth === "function") {
-                firebaseAuth = firebase.auth();
-            }
-            if (typeof firebase.firestore === "function") {
-                firebaseDb = firebase.firestore();
-            }
-            isFirebaseReady = true;
-            console.log("Firebase Database Vault & Auth initialized.");
-        }
-    } catch (err) {
-        console.warn("Firebase initialized in local vault fallback mode:", err);
-        isFirebaseReady = false;
-    }
-}
-
-// ── Database Vault Helper Functions ──
-function getRegisteredUsers() {
-    let users = JSON.parse(localStorage.getItem("j_users_db") || "null");
-    if (!users || !Array.isArray(users) || users.length === 0) {
-        users = [
-            {
-                uid: "usr_admin_001",
-                name: "Jerrilyn Mensah",
-                email: "mensahjerrilyn@gmail.com",
-                phone: "+233 59 325 2913",
-                passwordHash: "2023",
-                role: "admin",
-                createdAt: "2026-10-01 09:00"
+        supabaseClient = window.supabase.createClient(config.url, config.anonKey, {
+            auth: {
+                autoRefreshToken: true,
+                persistSession: true,
+                detectSessionInUrl: true,
             },
-            {
-                uid: "usr_demo_002",
-                name: "Ama Serwaa",
-                email: "ama@example.com",
-                phone: "+233 54 123 4567",
-                passwordHash: "password123",
-                role: "customer",
-                createdAt: "2026-10-15 14:30"
-            }
-        ];
-    }
-    const adminIdx = users.findIndex(u => u.email && u.email.toLowerCase() === "mensahjerrilyn@gmail.com");
-    if (adminIdx >= 0) {
-        users[adminIdx].passwordHash = "2023";
-        users[adminIdx].role = "admin";
-    } else {
-        users.unshift({
-            uid: "usr_admin_001",
-            name: "Jerrilyn Mensah",
-            email: "mensahjerrilyn@gmail.com",
-            phone: "+233 59 325 2913",
-            passwordHash: "2023",
-            role: "admin",
-            createdAt: "2026-10-01 09:00"
         });
+        isSupabaseReady = true;
+        supabaseClient.auth.onAuthStateChange((event, session) => {
+            applySupabaseUser(session?.user || null);
+            if (event === "PASSWORD_RECOVERY") {
+                setTimeout(openPasswordRecoveryModal, 0);
+            }
+        });
+        console.log("Supabase Auth and secure order service initialized.");
+    } catch (error) {
+        console.error("Supabase initialization failed; cloud account and order operations are unavailable:", error);
+        isSupabaseReady = false;
     }
-    localStorage.setItem("j_users_db", JSON.stringify(users));
-    return users;
-}
-
-function saveRegisteredUser(user) {
-    const users = getRegisteredUsers();
-    const existingIndex = users.findIndex(u => u.email.toLowerCase() === user.email.toLowerCase());
-    if (existingIndex >= 0) {
-        users[existingIndex] = { ...users[existingIndex], ...user };
-    } else {
-        users.push(user);
-    }
-    localStorage.setItem("j_users_db", JSON.stringify(users));
-}
-
-function findUserByEmail(email) {
-    if (!email) return null;
-    const clean = email.trim().toLowerCase();
-    const users = getRegisteredUsers();
-    return users.find(u => u.email.toLowerCase() === clean) || null;
-}
-
-function hashPasswordSimple(pwd) {
-    let hash = 0;
-    const salted = pwd + "_jbj_vault_2026";
-    for (let i = 0; i < salted.length; i++) {
-        hash = ((hash << 5) - hash) + salted.charCodeAt(i);
-        hash |= 0;
-    }
-    return "jbj_h_" + Math.abs(hash).toString(16);
-}
-
-function verifyUserPassword(user, enteredPassword) {
-    if (!user || !enteredPassword) return false;
-    const cleanEmail = (user.email || "").trim().toLowerCase();
-    const entered = (enteredPassword || "").trim();
-    if (cleanEmail === "mensahjerrilyn@gmail.com") {
-        const storePin = (storeSettings && storeSettings.adminPIN) || "2023";
-        if (entered === "2023" || entered === storePin || entered === "jerrilyn2026") {
-            return true;
-        }
-    }
-    return (user.passwordHash === entered) ||
-        (user.passwordHash === hashPasswordSimple(entered)) ||
-        (user.passwordHash === enteredPassword) ||
-        (user.passwordHash === hashPasswordSimple(enteredPassword));
 }
 
 function showAuthFeedback(containerId, type, title, message) {
@@ -2812,7 +2665,7 @@ function showAuthFeedback(containerId, type, title, message) {
 }
 
 function clearAuthFeedback() {
-    ["loginFeedbackBox", "signupFeedbackBox"].forEach(id => {
+    ["loginFeedbackBox", "signupFeedbackBox", "passwordRecoveryFeedbackBox"].forEach(id => {
         const b = document.getElementById(id);
         if (b) {
             b.style.display = "none";
@@ -2848,368 +2701,186 @@ function initAuthSystem() {
     const closeBtn = document.getElementById("authCloseBtn");
     const loginForm = document.getElementById("loginForm");
     const signupForm = document.getElementById("signupForm");
+    const recoveryForm = document.getElementById("passwordRecoveryForm");
     const navAuthBtn = document.getElementById("navAuthBtn");
 
-    if (closeBtn) closeBtn.addEventListener("click", closeAuthModal);
-    if (backdrop) {
-        backdrop.addEventListener("click", (e) => {
-            if (e.target === backdrop) closeAuthModal();
-        });
+    closeBtn?.addEventListener("click", closeAuthModal);
+    backdrop?.addEventListener("click", event => {
+        if (event.target === backdrop) closeAuthModal();
+    });
+    navAuthBtn?.addEventListener("click", () => openAuthModal(currentUser ? "account" : "login"));
+
+    const savedEmail = localStorage.getItem("j_remember_email");
+    const emailInput = document.getElementById("loginEmail");
+    const rememberMe = document.getElementById("rememberMe");
+    if (savedEmail && emailInput) {
+        emailInput.value = savedEmail;
+        if (rememberMe) rememberMe.checked = true;
     }
 
-    document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") closeAuthModal();
+    loginForm?.addEventListener("submit", async event => {
+        event.preventDefault();
+        clearAuthFeedback();
+        const email = document.getElementById("loginEmail")?.value.trim().toLowerCase() || "";
+        const password = document.getElementById("loginPassword")?.value || "";
+        const submit = document.getElementById("loginSubmitBtn");
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !password) {
+            showAuthFeedback("loginFeedbackBox", "error", "Check your details", "Enter a valid email address and password.");
+            return;
+        }
+        if (!isSupabaseReady || !supabaseClient) {
+            showAuthFeedback("loginFeedbackBox", "error", "Sign-in unavailable", "Supabase is not configured. Please contact the store.");
+            return;
+        }
+
+        if (submit) {
+            submit.disabled = true;
+            submit.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Signing in...';
+        }
+        try {
+            const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+            if (error) throw error;
+            if (!data.user) throw new Error("Supabase did not return a signed-in account.");
+            if (
+                email === "mensahjerrilyn@gmail.com" &&
+                !data.user.email_confirmed_at
+            ) {
+                await supabaseClient.auth.signOut();
+                showAuthFeedback("loginFeedbackBox", "error", "Verify your email", "Verify the store-owner email before activating administrator access.");
+                return;
+            }
+
+            if (rememberMe?.checked) localStorage.setItem("j_remember_email", email);
+            else localStorage.removeItem("j_remember_email");
+            applySupabaseUser(data.user);
+            showAuthFeedback("loginFeedbackBox", "success", "Signed in", "Your account was verified by Supabase.");
+            setTimeout(() => {
+                closeAuthModal();
+                loginForm.reset();
+            }, 400);
+        } catch (error) {
+            console.error("Supabase sign-in failed:", error);
+            const message = /invalid login credentials/i.test(error?.message || "")
+                ? "The email or password is incorrect."
+                : /email not confirmed/i.test(error?.message || "")
+                    ? "Verify your email address using the link we sent, then sign in again."
+                    : error?.message || "Supabase could not sign you in. Please try again.";
+            showAuthFeedback("loginFeedbackBox", "error", "Sign-in failed", message);
+        } finally {
+            if (submit) {
+                submit.disabled = false;
+                submit.textContent = "Log In";
+            }
+        }
     });
 
-    if (navAuthBtn) {
-        navAuthBtn.addEventListener("click", () => {
-            if (currentUser) {
-                openAuthModal("account");
-            } else {
-                openAuthModal("login");
-            }
-        });
-    }
+    signupForm?.addEventListener("submit", async event => {
+        event.preventDefault();
+        clearAuthFeedback();
+        const name = document.getElementById("signupName")?.value.trim() || "";
+        const phone = document.getElementById("signupPhone")?.value.trim() || "";
+        const email = document.getElementById("signupEmail")?.value.trim().toLowerCase() || "";
+        const password = document.getElementById("signupPassword")?.value || "";
+        const submit = document.getElementById("signupSubmitBtn");
+        if (name.length < 2 || !phone || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 6) {
+            showAuthFeedback("signupFeedbackBox", "error", "Check your details", "Enter your name, phone, valid email, and a password of at least 6 characters.");
+            return;
+        }
+        if (!isSupabaseReady || !supabaseClient) {
+            showAuthFeedback("signupFeedbackBox", "error", "Sign-up unavailable", "Supabase is not configured. Please contact the store.");
+            return;
+        }
 
-    // Auto-fill Remembered Email if saved
-    const rememberedEmail = localStorage.getItem("j_remember_email");
-    const loginEmailInput = document.getElementById("loginEmail");
-    const rememberMeCheck = document.getElementById("rememberMe");
-    if (rememberedEmail && loginEmailInput) {
-        loginEmailInput.value = rememberedEmail;
-        if (rememberMeCheck) rememberMeCheck.checked = true;
-    }
-
-    // ── Handle Log In Submission (With Accurate Correct / Incorrect Validation) ──
-    if (loginForm) {
-        loginForm.addEventListener("submit", (e) => {
-            e.preventDefault();
-            clearAuthFeedback();
-
-            const emailInput = document.getElementById("loginEmail");
-            const passInput = document.getElementById("loginPassword");
-            const emailWrap = document.getElementById("loginEmailWrap");
-            const passWrap = document.getElementById("loginPasswordWrap");
-            const submitBtn = document.getElementById("loginSubmitBtn");
-
-            const email = (emailInput?.value || "").trim();
-            const password = passInput?.value || "";
-
-            // 1. Validate empty inputs
-            if (!email) {
-                if (emailWrap) emailWrap.classList.add("has-error");
-                showAuthFeedback("loginFeedbackBox", "error", "Missing Email Address", "Please enter your registered email address.");
-                triggerCardShake();
-                emailInput?.focus();
-                return;
-            }
-
-            if (!password) {
-                if (passWrap) passWrap.classList.add("has-error");
-                showAuthFeedback("loginFeedbackBox", "error", "Missing Password", "Please enter your account password.");
-                triggerCardShake();
-                passInput?.focus();
-                return;
-            }
-
-            // Validate email format
-            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-                if (emailWrap) emailWrap.classList.add("has-error");
-                showAuthFeedback("loginFeedbackBox", "error", "Invalid Email Format", "Please check your email address format (e.g. name@example.com).");
-                triggerCardShake();
-                emailInput?.focus();
-                return;
-            }
-
-            if (submitBtn) {
-                submitBtn.disabled = true;
-                submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Verifying Credentials...`;
-            }
-
-            // 2. Search for registered user in Database Vault
-            const user = findUserByEmail(email);
-
-            if (!user) {
-                // NOTIFICATION: Email is INCORRECT / Not Found
-                setTimeout(() => {
-                    if (emailWrap) emailWrap.classList.add("has-error");
-                    showAuthFeedback(
-                        "loginFeedbackBox",
-                        "error",
-                        "Incorrect: Account Not Found",
-                        `No account matches "${email}". Please verify your email spelling or click 'Sign Up' below to register.`
-                    );
-                    triggerCardShake();
-                    showToast("Account Not Found", "No account registered with this email address.");
-                    if (submitBtn) {
-                        submitBtn.disabled = false;
-                        submitBtn.innerHTML = `Log In`;
-                    }
-                    emailInput?.focus();
-                }, 250);
-                return;
-            }
-
-            // 3. Verify password against stored credentials
-            const isMatch = verifyUserPassword(user, password);
-
-            if (!isMatch) {
-                // NOTIFICATION: Password is INCORRECT
-                setTimeout(() => {
-                    if (passWrap) passWrap.classList.add("has-error");
-                    showAuthFeedback(
-                        "loginFeedbackBox",
-                        "error",
-                        "Incorrect Password",
-                        "The password you entered is incorrect. Please check your password and try again."
-                    );
-                    triggerCardShake();
-                    showToast("Incorrect Password", "The password you entered does not match this account.");
-                    if (submitBtn) {
-                        submitBtn.disabled = false;
-                        submitBtn.innerHTML = `Log In`;
-                    }
-                    passInput?.focus();
-                }, 250);
-                return;
-            }
-
-            // 4. NOTIFICATION: Credentials are CORRECT!
+        if (submit) {
+            submit.disabled = true;
+            submit.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Creating account...';
+        }
+        try {
+            const { data, error } = await supabaseClient.auth.signUp({
+                email,
+                password,
+                options: {
+                    data: { name, phone },
+                    emailRedirectTo: window.location.href.split("#")[0],
+                },
+            });
+            if (error) throw error;
+            if (!data.user) throw new Error("Supabase did not create an account.");
+            enrollSubscriber(email, name, "Registered Account");
+            if (data.session) applySupabaseUser(data.user);
+            showAuthFeedback(
+                "signupFeedbackBox",
+                "success",
+                "Account created",
+                data.session
+                    ? "Your account is ready."
+                    : "Check your email for the Supabase verification link, then sign in."
+            );
             setTimeout(() => {
-                if (emailWrap) emailWrap.classList.add("has-success");
-                if (passWrap) passWrap.classList.add("has-success");
-
-                showAuthFeedback(
-                    "loginFeedbackBox",
-                    "success",
-                    "Correct: Login Successful!",
-                    `Welcome back, ${user.name}! Your credentials have been verified.`
-                );
-
-                // Remember me handling
-                if (rememberMeCheck && rememberMeCheck.checked) {
-                    localStorage.setItem("j_remember_email", email);
-                } else {
-                    localStorage.removeItem("j_remember_email");
-                }
-
-                // Sync with Firebase Auth in background if initialized
-                if (isFirebaseReady && firebaseAuth) {
-                    firebaseAuth.signInWithEmailAndPassword(email, password).catch(() => { });
-                }
-
-                const isAdmin = (user.email.toLowerCase() === "mensahjerrilyn@gmail.com") || (user.role === "admin");
-                currentUser = {
-                    uid: user.uid,
-                    name: user.name,
-                    email: user.email,
-                    phone: user.phone || "+233 59 325 2913",
-                    role: isAdmin ? "admin" : (user.role || "customer")
-                };
-
-                localStorage.setItem("j_user", JSON.stringify(currentUser));
-                if (isAdmin) {
-                    isAdminAuthenticated = true;
-                    unlockAdminDashboard(false);
-                }
-                updateAuthUI();
-                const hadContactDraft = restoreContactDraftIfExists();
-                if (isAdmin) {
-                    showToast("Welcome Admin Jerrilyn!", "Signed in successfully. Admin Portal is now unlocked at the top.");
-                } else {
-                    showToast("Welcome Back!", `Signed in successfully as ${currentUser.name}.`);
-                }
-
-                setTimeout(() => {
-                    closeAuthModal();
-                    loginForm.reset();
-                    clearAuthFeedback();
-                    if (submitBtn) {
-                        submitBtn.disabled = false;
-                        submitBtn.innerHTML = `Log In`;
-                    }
-                    if (hadContactDraft) {
-                        const contactBox = document.querySelector(".contact-form-box");
-                        if (contactBox) contactBox.scrollIntoView({ behavior: "smooth" });
-                    }
-                }, 750);
-            }, 300);
-        });
-    }
-
-    // ── Handle Sign Up Submission (Details Permanently Saved in Database) ──
-    if (signupForm) {
-        signupForm.addEventListener("submit", (e) => {
-            e.preventDefault();
-            clearAuthFeedback();
-
-            const nameInput = document.getElementById("signupName");
-            const phoneInput = document.getElementById("signupPhone");
-            const emailInput = document.getElementById("signupEmail");
-            const passInput = document.getElementById("signupPassword");
-
-            const nameWrap = document.getElementById("signupNameWrap");
-            const phoneWrap = document.getElementById("signupPhoneWrap");
-            const emailWrap = document.getElementById("signupEmailWrap");
-            const passWrap = document.getElementById("signupPasswordWrap");
-            const submitBtn = document.getElementById("signupSubmitBtn");
-
-            const name = (nameInput?.value || "").trim();
-            const phone = (phoneInput?.value || "").trim();
-            const email = (emailInput?.value || "").trim();
-            const password = passInput?.value || "";
-
-            // Validate fields
-            if (!name) {
-                if (nameWrap) nameWrap.classList.add("has-error");
-                showAuthFeedback("signupFeedbackBox", "error", "Missing Full Name", "Please enter your full name.");
-                triggerCardShake();
-                nameInput?.focus();
-                return;
+                closeAuthModal();
+                if (data.session) openWelcomeJoinModal(email);
+                signupForm.reset();
+            }, 600);
+        } catch (error) {
+            console.error("Supabase sign-up failed:", error);
+            const message = /already registered|already been registered/i.test(error?.message || "")
+                ? "An account already uses this email. Please sign in instead."
+                : error?.message || "Supabase could not create your account. Please try again.";
+            showAuthFeedback("signupFeedbackBox", "error", "Sign-up failed", message);
+        } finally {
+            if (submit) {
+                submit.disabled = false;
+                submit.textContent = "Create Account";
             }
+        }
+    });
 
-            if (!phone) {
-                if (phoneWrap) phoneWrap.classList.add("has-error");
-                showAuthFeedback("signupFeedbackBox", "error", "Missing Phone Number", "Please provide a contact or WhatsApp number.");
-                triggerCardShake();
-                phoneInput?.focus();
-                return;
+    recoveryForm?.addEventListener("submit", async event => {
+        event.preventDefault();
+        const password = document.getElementById("recoveryPassword")?.value || "";
+        const confirmation = document.getElementById("recoveryPasswordConfirm")?.value || "";
+        const submit = document.getElementById("recoveryPasswordSubmitBtn");
+        if (password.length < 6 || password !== confirmation) {
+            showAuthFeedback(
+                "passwordRecoveryFeedbackBox",
+                "error",
+                "Check your password",
+                password.length < 6
+                    ? "Choose a password with at least 6 characters."
+                    : "The passwords do not match."
+            );
+            return;
+        }
+        if (!supabaseClient || !isSupabaseReady) {
+            showAuthFeedback("passwordRecoveryFeedbackBox", "error", "Reset unavailable", "Supabase is not configured.");
+            return;
+        }
+        if (submit) {
+            submit.disabled = true;
+            submit.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Updating password...';
+        }
+        try {
+            const { data, error } = await supabaseClient.auth.updateUser({ password });
+            if (error) throw error;
+            if (data.user) applySupabaseUser(data.user);
+            recoveryForm.reset();
+            closeAuthModal();
+            showToast("Password updated", "Your Supabase account password has been changed.");
+        } catch (error) {
+            console.error("Supabase password update failed:", error);
+            showAuthFeedback(
+                "passwordRecoveryFeedbackBox",
+                "error",
+                "Password update failed",
+                error.message || "Supabase could not update your password. Request a new reset email and try again."
+            );
+        } finally {
+            if (submit) {
+                submit.disabled = false;
+                submit.textContent = "Update Password";
             }
-
-            if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-                if (emailWrap) emailWrap.classList.add("has-error");
-                showAuthFeedback("signupFeedbackBox", "error", "Invalid Email Address", "Please enter a valid email address (e.g. name@example.com).");
-                triggerCardShake();
-                emailInput?.focus();
-                return;
-            }
-
-            const isSigningUpAsAdmin = (email && email.toLowerCase() === "mensahjerrilyn@gmail.com");
-            if (!password || (!isSigningUpAsAdmin && password.length < 6) || (isSigningUpAsAdmin && password.length < 4)) {
-                if (passWrap) passWrap.classList.add("has-error");
-                showAuthFeedback("signupFeedbackBox", "error", "Password / PIN Required", isSigningUpAsAdmin ? "Please enter your 4-digit PIN or security password." : "Password must be at least 6 characters long.");
-                triggerCardShake();
-                passInput?.focus();
-                return;
-            }
-
-            if (submitBtn) {
-                submitBtn.disabled = true;
-                submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Securing Account in Vault...`;
-            }
-
-            // Check if email is already registered
-            const existing = findUserByEmail(email);
-            if (existing) {
-                setTimeout(() => {
-                    if (emailWrap) emailWrap.classList.add("has-error");
-                    showAuthFeedback(
-                        "signupFeedbackBox",
-                        "error",
-                        "Email Already Registered",
-                        `An account already exists for "${email}". Please log in with your password.`
-                    );
-                    triggerCardShake();
-                    showToast("Account Exists", "This email is already registered. Please log in.");
-                    if (submitBtn) {
-                        submitBtn.disabled = false;
-                        submitBtn.innerHTML = `Create Account`;
-                    }
-                    emailInput?.focus();
-                }, 250);
-                return;
-            }
-
-            // Create new user record
-            const newUid = "usr_" + Date.now() + "_" + Math.random().toString(36).substr(2, 6);
-            const newUser = {
-                uid: newUid,
-                name: name,
-                phone: phone,
-                email: email.toLowerCase(),
-                passwordHash: isSigningUpAsAdmin ? "2023" : hashPasswordSimple(password),
-                role: isSigningUpAsAdmin ? "admin" : "customer",
-                createdAt: new Date().toISOString()
-            };
-
-            // Save to persistent database vault
-            saveRegisteredUser(newUser);
-
-            // Automatically enroll new account into Jewels Family VIP subscription
-            enrollSubscriber(newUser.email, newUser.name, "Registered Account");
-
-            // Sync with Firebase Auth and Firestore if initialized
-            if (isFirebaseReady && firebaseAuth) {
-                firebaseAuth.createUserWithEmailAndPassword(email, password)
-                    .then(cred => {
-                        if (cred && cred.user) {
-                            cred.user.updateProfile({ displayName: name }).catch(() => { });
-                            if (firebaseDb) {
-                                firebaseDb.collection("users").doc(cred.user.uid).set({
-                                    uid: cred.user.uid,
-                                    name: name,
-                                    phone: phone,
-                                    email: email,
-                                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
-                                }).catch(() => { });
-                            }
-                        }
-                    })
-                    .catch(err => {
-                        console.warn("Firebase Auth remote sync notice (local security vault active):", err.message);
-                    });
-            }
-
-            setTimeout(() => {
-                if (nameWrap) nameWrap.classList.add("has-success");
-                if (emailWrap) emailWrap.classList.add("has-success");
-                if (passWrap) passWrap.classList.add("has-success");
-
-                showAuthFeedback(
-                    "signupFeedbackBox",
-                    "success",
-                    "Account Created & Details Saved!",
-                    `Welcome to the Jewels by J family, ${name}! Your profile has been securely saved.`
-                );
-
-                currentUser = {
-                    uid: newUser.uid,
-                    name: newUser.name,
-                    phone: newUser.phone,
-                    email: newUser.email,
-                    role: newUser.role || "customer"
-                };
-
-                localStorage.setItem("j_user", JSON.stringify(currentUser));
-                if (isSigningUpAsAdmin) {
-                    isAdminAuthenticated = true;
-                    unlockAdminDashboard(false);
-                }
-                updateAuthUI();
-                const hadContactDraft = restoreContactDraftIfExists();
-                if (isSigningUpAsAdmin) {
-                    showToast("Account Created!", `Welcome Admin Jerrilyn! Admin Portal unlocked at the top.`);
-                } else {
-                    showToast("Account Created!", `Welcome to Jewels by J, ${newUser.name}!`);
-                }
-
-                setTimeout(() => {
-                    closeAuthModal();
-                    openWelcomeJoinModal(newUser.email);
-                    signupForm.reset();
-                    clearAuthFeedback();
-                    if (submitBtn) {
-                        submitBtn.disabled = false;
-                        submitBtn.innerHTML = `Create Account`;
-                    }
-                    if (hadContactDraft) {
-                        const contactBox = document.querySelector(".contact-form-box");
-                        if (contactBox) contactBox.scrollIntoView({ behavior: "smooth" });
-                    }
-                }, 800);
-            }, 300);
-        });
-    }
+        }
+    });
 }
 
 function openAuthModal(initialTab = "login") {
@@ -3233,6 +2904,20 @@ function openAuthModal(initialTab = "login") {
     document.body.style.overflow = "hidden";
 }
 
+function openPasswordRecoveryModal() {
+    clearAuthFeedback();
+    const backdrop = document.getElementById("authModalBackdrop");
+    const navTabs = document.getElementById("authNavTabs");
+    if (!backdrop) return;
+    if (navTabs) navTabs.style.display = "none";
+    document.querySelectorAll(".auth-panel").forEach(panel => panel.classList.remove("active"));
+    document.getElementById("panelAccount")?.classList.remove("active");
+    document.getElementById("panelPasswordRecovery")?.classList.add("active");
+    backdrop.classList.add("active");
+    document.body.classList.add("modal-open");
+    document.body.style.overflow = "hidden";
+}
+
 function closeAuthModal() {
     clearAuthFeedback();
     const backdrop = document.getElementById("authModalBackdrop");
@@ -3248,8 +2933,10 @@ function switchAuthTab(tab) {
     const panelLogin = document.getElementById("panelLogin");
     const panelSignup = document.getElementById("panelSignup");
     const panelAccount = document.getElementById("panelAccount");
+    const panelPasswordRecovery = document.getElementById("panelPasswordRecovery");
 
     if (panelAccount) panelAccount.classList.remove("active");
+    panelPasswordRecovery?.classList.remove("active");
 
     if (tab === "login") {
         tabLogin?.classList.add("active");
@@ -3281,22 +2968,21 @@ function togglePasswordVisibility(inputId, btn) {
 
 function handleForgotPassword() {
     clearAuthFeedback();
-    const email = document.getElementById("loginEmail")?.value.trim();
+    const email = document.getElementById("loginEmail")?.value.trim().toLowerCase();
     if (email) {
-        const user = findUserByEmail(email);
-        if (!user) {
-            showAuthFeedback("loginFeedbackBox", "error", "Email Not Found", `No account is registered under "${email}".`);
-            triggerCardShake();
-            showToast("Account Not Found", "No account registered with " + email);
+        if (!supabaseClient || !isSupabaseReady) {
+            showAuthFeedback("loginFeedbackBox", "error", "Reset unavailable", "Supabase is not configured.");
             return;
         }
-
-        if (isFirebaseReady && firebaseAuth) {
-            firebaseAuth.sendPasswordResetEmail(email).catch(() => { });
-        }
-
-        showAuthFeedback("loginFeedbackBox", "success", "Reset Link Sent", `A password recovery link has been dispatched to ${email}. Check your inbox.`);
-        showToast("Password Reset Sent", `Recovery email sent to ${email}.`);
+        supabaseClient.auth.resetPasswordForEmail(email, {
+            redirectTo: window.location.href.split("#")[0],
+        }).then(({ error }) => {
+            if (error) throw error;
+            showAuthFeedback("loginFeedbackBox", "success", "Reset Link Sent", `If a Supabase account exists for ${email}, a recovery link will arrive by email.`);
+        }).catch(error => {
+            console.error("Supabase password reset failed:", error);
+            showAuthFeedback("loginFeedbackBox", "error", "Reset failed", error.message || "Supabase could not send a reset email.");
+        });
     } else {
         showAuthFeedback("loginFeedbackBox", "error", "Enter Your Email", "Please enter your email address above to receive a reset link.");
         triggerCardShake();
@@ -3304,13 +2990,33 @@ function handleForgotPassword() {
     }
 }
 
-function handleLogout() {
-    currentUser = null;
-    localStorage.removeItem("j_user");
-    lockAdminDashboard();
-    if (isFirebaseReady && firebaseAuth) {
-        firebaseAuth.signOut().catch(() => { });
+async function sendCurrentUserPasswordReset() {
+    if (!currentUser?.email || !supabaseClient) {
+        showToast("Sign in required", "Sign in to the store-owner account before requesting a password reset.");
+        return;
     }
+    try {
+        const { error } = await supabaseClient.auth.resetPasswordForEmail(currentUser.email, {
+            redirectTo: window.location.href.split("#")[0],
+        });
+        if (error) throw error;
+        showToast("Reset email sent", `Check ${currentUser.email} for the password reset link.`);
+    } catch (error) {
+        console.error("Could not send Supabase password reset:", error);
+        showToast("Reset email failed", error.message || "Supabase could not send the reset link.");
+    }
+}
+
+async function handleLogout() {
+    if (supabaseClient) {
+        const { error } = await supabaseClient.auth.signOut();
+        if (error) {
+            console.error("Supabase sign-out failed:", error);
+            showToast("Sign-out failed", error.message || "Please try again.");
+            return;
+        }
+    }
+    applySupabaseUser(null);
     updateAuthUI();
     closeAuthModal();
 
@@ -3660,7 +3366,15 @@ function addCustomPieceToCart() {
         img: customDesign.metal === "silver" ? "images/B1.jpg" : "images/jerrilyn.jpg",
         option: `${customDesign.metalName} | ${customDesign.fontName} | ${customDesign.chainName} (${customDesign.length}) | Charm: ${customDesign.charmName}`,
         qty: 1,
-        isCustom: true
+        isCustom: true,
+        customDesign: {
+            text: customDesign.text,
+            font: customDesign.font,
+            metal: customDesign.metal,
+            chain: customDesign.chain,
+            length: customDesign.length,
+            charm: customDesign.charm
+        }
     };
 
     cart.push(customItem);
@@ -3704,9 +3418,7 @@ function calculateDeliveryFee(selectedVal) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// FEATURE 2, 3 & 4: ONLINE CHECKOUT MODAL (GHANA MOMO & CARD)
-// NOTE: Payments below are SIMULATED. Replace with Paystack / Hubtel / Flutterwave
-// before accepting real money. Never collect raw card numbers/CVV in your own JS.
+// CHECKOUT MODAL (GHANA MOMO & CARD)
 // ═══════════════════════════════════════════════════════════════════════════
 function initCheckoutModal() {
     const backdrop = document.getElementById("checkoutModalBackdrop");
@@ -3951,26 +3663,9 @@ function switchPaymentTab(tabKey) {
 function updatePaystackBadge() {
     const badge = document.getElementById("paystackModeBadge");
     if (!badge) return;
-    const key = (storeSettings.paystackPublicKey || "").trim();
-    if (key.startsWith("pk_live_")) {
-        badge.textContent = "✓ Live Gateway (GHS)";
-        badge.className = "badge";
-        badge.style.background = "#e8f5e9";
-        badge.style.color = "#2e7d32";
-        badge.title = "Real payments active — charges will be processed";
-    } else if (key.startsWith("pk_test_")) {
-        badge.textContent = "⚡ Test Mode (GHS)";
-        badge.className = "badge";
-        badge.style.background = "#fff3cd";
-        badge.style.color = "#856404";
-        badge.title = "Test key active — no real charges";
-    } else {
-        badge.textContent = "⚠ Key Not Set";
-        badge.className = "badge";
-        badge.style.background = "#fce4e4";
-        badge.style.color = "#c62828";
-        badge.title = "Admin must configure Paystack Public Key in Settings";
-    }
+    badge.textContent = "Server verification required";
+    badge.className = "badge badge-gold";
+    badge.title = "Supabase Edge Functions and the Paystack server secret must be configured before checkout works.";
 }
 
 // ── Copy Helpers for Direct MoMo ──
@@ -4000,164 +3695,299 @@ function copyDirectMoMoAmount() {
     }
 }
 
-// ── Paystack Real Gateway (Inline Popup) — Secure & Validated ──
+const PAYSTACK_RETURN_CONTEXT_KEY = "j_paystack_checkout_context";
+
+async function callStoreApi(action, payload = {}) {
+    if (!isSupabaseReady || !supabaseClient) {
+        throw new Error("The secure order service is not configured. Please contact the store.");
+    }
+    const { data, error } = await supabaseClient.functions.invoke("store-api", {
+        body: { ...payload, action },
+    });
+    if (error) {
+        let message = error.message || "The secure store service is unavailable.";
+        if (error.context instanceof Response) {
+            try {
+                const body = await error.context.clone().json();
+                if (typeof body?.error === "string") message = body.error;
+            } catch (parseError) {
+                console.warn("Could not read the store service error response:", parseError);
+            }
+        }
+        throw new Error(message);
+    }
+    return { data: data?.data ?? data };
+}
+
+function savePaystackCheckoutContext() {
+    const context = {
+        customer: checkoutState.customerInfo,
+        region: checkoutState.deliveryRegion,
+        deliveryTimeline: checkoutState.deliveryTimeline,
+        items: cart,
+        createdAt: Date.now(),
+    };
+    sessionStorage.setItem(PAYSTACK_RETURN_CONTEXT_KEY, JSON.stringify(context));
+}
+
+function readPaystackCheckoutContext() {
+    try {
+        const value = sessionStorage.getItem(PAYSTACK_RETURN_CONTEXT_KEY);
+        return value ? JSON.parse(value) : null;
+    } catch (error) {
+        console.warn("Could not restore checkout details after Paystack redirect:", error);
+        return null;
+    }
+}
+
+function restorePaystackCheckoutContext(context) {
+    if (!context || !context.customer) return;
+    const { customer } = context;
+    const fields = {
+        chkCustName: customer.name,
+        chkCustPhone: customer.phone,
+        chkCustEmail: customer.email,
+        chkDeliveryAddress: customer.address,
+        chkCustomNotes: customer.notes || "",
+    };
+    Object.entries(fields).forEach(([id, value]) => {
+        const field = document.getElementById(id);
+        if (field) field.value = value || "";
+    });
+
+    const region = document.getElementById("chkDeliveryRegion");
+    if (region && context.region) region.value = context.region;
+    checkoutState.customerInfo = customer;
+    if (context.region && DELIVERY_RATES[context.region]) {
+        checkoutState.deliveryRegion = context.region;
+        checkoutState.deliveryTimeline = context.deliveryTimeline || DELIVERY_RATES[context.region].ready;
+    }
+}
+
+function updateCartFromServerQuote(items) {
+    if (!Array.isArray(items) || items.length !== cart.length) return false;
+    const changed = items.some((item, index) =>
+        item.price !== cart[index].price ||
+        item.title !== cart[index].title ||
+        item.option !== cart[index].option
+    );
+    if (!changed) return false;
+
+    cart = cart.map((item, index) => ({
+        ...item,
+        title: items[index].title,
+        price: items[index].price,
+        option: items[index].option,
+        img: items[index].img || item.img,
+    }));
+    saveCart();
+    renderCart();
+    renderCheckoutMiniItems();
+    return true;
+}
+
 function processPaystackPayment() {
-    const cust = checkoutState.customerInfo;
-    if (!cust || !cust.name || !cust.phone || !cust.email) {
+    if (checkoutState.pendingPaymentReference) {
+        checkPendingPaystackPayment(checkoutState.pendingPaymentReference);
+        return;
+    }
+
+    const customer = checkoutState.customerInfo;
+    if (!customer || !customer.name || !customer.phone || !customer.email || !customer.address) {
         showToast("Missing Details", "Please complete your delivery details first.");
         showCheckoutPane(1);
         return;
     }
-
-    // ── KEY VALIDATION: Only allow real Paystack public keys ──
-    const configuredKey = (storeSettings && storeSettings.paystackPublicKey)
-        ? storeSettings.paystackPublicKey.trim()
-        : "";
-
-    const isValidKey = configuredKey.startsWith("pk_live_") || configuredKey.startsWith("pk_test_");
-
-    if (!isValidKey) {
-        // Show clear admin setup instructions — no fake fallback
-        const payBtn = document.getElementById("btnPaystackAction");
-        if (payBtn) {
-            payBtn.disabled = false;
-            payBtn.innerHTML = `<i class="fa-solid fa-lock"></i> Pay ${SITE_CONFIG.currency} ${checkoutState.grandTotal.toFixed(2)} Securely`;
-        }
-        showToast(
-            "Paystack Key Required",
-            "Admin: paste your Paystack Public Key in Admin Settings → Paystack Key to activate online payments."
-        );
-        // Show a non-blocking inline alert in the payment panel
-        const paystackPanel = document.getElementById("payPanelPaystack");
-        if (paystackPanel) {
-            const existingAlert = paystackPanel.querySelector(".paystack-setup-alert");
-            if (!existingAlert) {
-                const alert = document.createElement("div");
-                alert.className = "paystack-setup-alert";
-                alert.style.cssText = "background:#fff8e1;border:1px solid #f9a825;border-radius:10px;padding:14px 16px;margin-bottom:12px;font-size:0.82rem;line-height:1.5;color:#5d4037;display:flex;gap:10px;align-items:flex-start;";
-                alert.innerHTML = `
-                    <i class="fa-solid fa-triangle-exclamation" style="color:#f9a825;margin-top:2px;flex-shrink:0;"></i>
-                    <div>
-                        <strong>Paystack Setup Required</strong><br>
-                        Go to <strong>Admin Portal → Settings</strong> and paste your <strong>Paystack Public Key</strong>
-                        (starts with <code>pk_live_</code> or <code>pk_test_</code>) to activate this payment method.<br>
-                        <a href="https://dashboard.paystack.com/#/settings/developer" target="_blank"
-                           style="color:var(--color-gold);font-weight:600;margin-top:4px;display:inline-block;">
-                            Get key from Paystack Dashboard →
-                        </a>
-                        <br><span style="margin-top:6px;display:inline-block;">
-                            Meanwhile, customers can pay via <strong>Direct MoMo Transfer</strong>.
-                        </span>
-                    </div>`;
-                paystackPanel.prepend(alert);
-            }
-        }
+    if (!cart.length) {
+        showToast("Shopping Bag Empty", "Add some pieces before starting payment.");
         return;
     }
 
-    // ── AMOUNT LOCK: Snapshot the amount now to prevent mid-flow tampering ──
-    const lockedAmount = Number(checkoutState.grandTotal);
-    if (!lockedAmount || lockedAmount <= 0 || !isFinite(lockedAmount)) {
-        showToast("Invalid Amount", "Cart total is invalid. Please return to the cart and try again.");
-        return;
+    const payButton = document.getElementById("btnPaystackAction");
+    if (payButton) {
+        payButton.disabled = true;
+        payButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Preparing secure checkout...';
     }
-    const amountInPesewas = Math.round(lockedAmount * 100); // Paystack requires smallest currency unit
-
-    const payBtn = document.getElementById("btnPaystackAction");
-
-    if (typeof PaystackPop === "undefined") {
-        if (payBtn) {
-            payBtn.disabled = true;
-            payBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Loading Secure Gateway...';
-        }
-        showToast("Connecting Gateway", "Establishing secure Paystack connection...");
-
-        const script = document.createElement("script");
-        script.src = "https://js.paystack.co/v1/inline.js";
-        script.onload = () => {
-            if (payBtn) {
-                payBtn.disabled = false;
-                payBtn.innerHTML = `<i class="fa-solid fa-lock"></i> Pay ${SITE_CONFIG.currency} ${lockedAmount.toFixed(2)} Securely`;
-            }
-            initiatePaystackPop(configuredKey, cust, amountInPesewas, lockedAmount);
-        };
-        script.onerror = () => {
-            if (payBtn) {
-                payBtn.disabled = false;
-                payBtn.innerHTML = `<i class="fa-solid fa-lock"></i> Pay ${SITE_CONFIG.currency} ${lockedAmount.toFixed(2)} Securely`;
-            }
-            showToast("Network Issue", "Could not reach Paystack servers. Use Direct MoMo Transfer instead.");
-            switchPaymentTab("direct_momo");
-        };
-        document.head.appendChild(script);
-        return;
-    }
-
-    initiatePaystackPop(configuredKey, cust, amountInPesewas, lockedAmount);
-}
-
-function initiatePaystackPop(key, cust, amountInPesewas, lockedAmount) {
-    const payBtn = document.getElementById("btnPaystackAction");
-    const displayAmount = lockedAmount || checkoutState.grandTotal;
-
-    if (payBtn) {
-        payBtn.disabled = true;
-        payBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Opening Secure Payment...';
-    }
-
-    // ── Generate a unique order reference for this payment attempt ──
-    const orderRef = `JBJ-${Date.now()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
 
     try {
-        const handler = PaystackPop.setup({
-            key:      key,
-            email:    cust.email,
-            amount:   amountInPesewas,
-            currency: "GHS",
-            ref:      orderRef,
-            label:    `${cust.name} — Jewels by J Order`,
-            channels: ["mobile_money", "card", "bank_transfer"],
-            metadata: {
-                cancel_action: window.location.href,
-                custom_fields: [
-                    { display_name: "Customer Name",     variable_name: "customer_name",     value: cust.name },
-                    { display_name: "Customer Phone",    variable_name: "customer_phone",    value: cust.phone },
-                    { display_name: "Delivery Address",  variable_name: "delivery_address",  value: `${cust.address} (${DELIVERY_RATES[checkoutState.deliveryRegion]?.name || 'Accra'})` },
-                    { display_name: "Order Reference",   variable_name: "order_reference",   value: orderRef }
-                ]
-            },
-            callback: function(response) {
-                if (payBtn) {
-                    payBtn.disabled = false;
-                    payBtn.innerHTML = `<i class="fa-solid fa-lock"></i> Pay ${SITE_CONFIG.currency} ${displayAmount.toFixed(2)} Securely`;
-                }
-                // ── SECURITY: Verify the returned reference matches what we sent ──
-                const verifiedRef = response.reference || response.trxref || orderRef;
-                const channelName = response.channel
-                    ? `Paystack (${response.channel.replace(/_/g, " ").toUpperCase()})`
-                    : "Paystack Online (GHS)";
-                finalizeOrderPlacement(channelName, verifiedRef);
-            },
-            onClose: function() {
-                if (payBtn) {
-                    payBtn.disabled = false;
-                    payBtn.innerHTML = `<i class="fa-solid fa-lock"></i> Pay ${SITE_CONFIG.currency} ${displayAmount.toFixed(2)} Securely`;
-                }
-                showToast("Payment Window Closed", "No charge was made. You can try again or switch to Direct MoMo.");
+        savePaystackCheckoutContext();
+        callStoreApi("initializePaystackCheckout", {
+            customer,
+            region: checkoutState.deliveryRegion,
+            items: cart.map(item => ({
+                id: item.id,
+                option: item.option || "",
+                qty: item.qty,
+                customDesign: item.customDesign || null,
+            })),
+        }).then(({ data }) => {
+            if (!data || !data.authorizationUrl || !data.reference || !data.orderId) {
+                throw new Error("The secure payment service returned an invalid checkout.");
+            }
+
+            const pricesChanged = updateCartFromServerQuote(data.items);
+            checkoutState.subtotal = data.amount;
+            checkoutState.grandTotal = data.amount;
+            updateCheckoutTotals();
+
+            if (pricesChanged && !window.confirm(
+                `The verified store price has changed. Your updated total is ${SITE_CONFIG.currency} ${Number(data.amount).toFixed(2)}. Continue to Paystack?`
+            )) {
+                sessionStorage.removeItem(PAYSTACK_RETURN_CONTEXT_KEY);
+                return;
+            }
+
+            savePaystackCheckoutContext();
+            window.location.assign(data.authorizationUrl);
+        }).catch(error => {
+            console.error("Secure Paystack initialization failed:", error);
+            showToast(
+                "Secure Checkout Unavailable",
+                error?.message || "Could not start payment. Please try again or choose another payment method."
+            );
+        }).finally(() => {
+            if (payButton && !checkoutState.pendingPaymentReference) {
+                payButton.disabled = false;
+                payButton.innerHTML = `<i class="fa-solid fa-lock"></i> Pay ${SITE_CONFIG.currency} ${checkoutState.grandTotal.toFixed(2)} Securely`;
             }
         });
-
-        handler.openIframe();
-
-    } catch (err) {
-        // Never expose raw errors to customer — log only
-        console.warn("[Paystack] Gateway init error:", err && err.message ? err.message : "unknown");
-        if (payBtn) {
-            payBtn.disabled = false;
-            payBtn.innerHTML = `<i class="fa-solid fa-lock"></i> Pay ${SITE_CONFIG.currency} ${displayAmount.toFixed(2)} Securely`;
+    } catch (error) {
+        console.error("Secure Paystack initialization failed:", error);
+        showToast("Secure Checkout Unavailable", error.message);
+        if (payButton) {
+            payButton.disabled = false;
+            payButton.innerHTML = `<i class="fa-solid fa-lock"></i> Pay ${SITE_CONFIG.currency} ${checkoutState.grandTotal.toFixed(2)} Securely`;
         }
-        showToast("Gateway Issue", "Could not open Paystack. Please use Direct MoMo Transfer or try again shortly.");
-        switchPaymentTab("direct_momo");
+    }
+}
+
+async function checkPendingPaystackPayment(reference) {
+    const payButton = document.getElementById("btnPaystackAction");
+    if (payButton) {
+        payButton.disabled = true;
+        payButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Verifying with Paystack...';
+    }
+    try {
+        const { data } = await callStoreApi("verifyPaystackCheckout", { reference });
+        if (data.status === "paid") {
+            completeVerifiedPaystackOrder(data, reference, readPaystackCheckoutContext());
+        } else if (data.status === "pending") {
+            showToast("Payment Still Processing", "Paystack has not confirmed this payment yet. Check again in a moment.");
+        } else if (data.status === "review") {
+            showToast("Payment Needs Review", "The payment details do not match the order. Contact the store before trying again.");
+        } else {
+            checkoutState.pendingPaymentReference = null;
+            showToast("Payment Not Confirmed", "No successful payment was found. You can retry checkout.");
+            showCheckoutPane(1);
+        }
+    } catch (error) {
+        console.error("Paystack verification request failed:", error);
+        showToast("Could Not Verify Payment", "Your order has not been marked paid. Please check again shortly.");
+    } finally {
+        if (payButton) {
+            payButton.disabled = false;
+            payButton.innerHTML = checkoutState.pendingPaymentReference
+                ? '<i class="fa-solid fa-rotate"></i> Check Payment Status'
+                : `<i class="fa-solid fa-lock"></i> Pay ${SITE_CONFIG.currency} ${checkoutState.grandTotal.toFixed(2)} Securely`;
+        }
+    }
+}
+
+function completeVerifiedPaystackOrder(verified, reference, context) {
+    if (verified.status !== "paid") return;
+    const customer = context?.customer || {};
+    const order = {
+        id: verified.orderId,
+        date: new Date().toISOString().replace("T", " ").slice(0, 16),
+        customerName: customer.name || "Customer",
+        customerPhone: customer.phone || "",
+        customerEmail: customer.email || "",
+        address: customer.address || "",
+        region: context?.region || "accra-std",
+        regionName: DELIVERY_RATES[context?.region]?.name || "Greater Accra",
+        deliveryFee: 0,
+        items: verified.items || [],
+        subtotal: verified.amount,
+        total: verified.amount,
+        paymentMethod: verified.paymentMethod || "Paystack Online (GHS)",
+        paymentRef: reference,
+        paymentStatus: "paid",
+        notes: customer.notes || "None",
+        status: "Payment Confirmed",
+        statusCode: "confirmed",
+        timeline: `Dispatches to ${customer.address || "the supplied address"} (${context?.deliveryTimeline || "delivery time to be confirmed"})`,
+    };
+
+    lastPlacedOrderId = order.id;
+    const existingIndex = storeOrders.findIndex(existing => existing.id === order.id);
+    if (existingIndex >= 0) storeOrders[existingIndex] = { ...storeOrders[existingIndex], ...order };
+    else storeOrders.unshift(order);
+    if (order.customerEmail) {
+        enrollSubscriber(order.customerEmail, order.customerName, "Order Customer");
+        sendEmailOrderNotification(order);
+    }
+    cart = [];
+    saveCart();
+    checkoutState.pendingPaymentReference = null;
+    sessionStorage.removeItem(PAYSTACK_RETURN_CONTEXT_KEY);
+    const orderIdDisplay = document.getElementById("successOrderIdDisplay");
+    if (orderIdDisplay) orderIdDisplay.textContent = order.id;
+    const notifyBtn = document.getElementById("btnNotifyAtelierWhatsApp");
+    if (notifyBtn) {
+        const message = `*ORDER CONFIRMATION — ${SITE_CONFIG.brandName.toUpperCase()}*\n\n` +
+            `Order ID: ${order.id}\nCustomer: ${order.customerName} (${order.customerPhone})\n` +
+            `Payment: ${order.paymentMethod}\nReference: ${reference}\n` +
+            `Total: ${SITE_CONFIG.currency} ${Number(order.total).toFixed(2)}\n\n` +
+            `Please confirm receiving my order.`;
+        const url = `https://wa.me/${storeSettings.whatsappNumber || SITE_CONFIG.whatsappNumber}?text=${encodeURIComponent(message)}`;
+        notifyBtn.onclick = () => window.open(url, "_blank");
+    }
+    const backdrop = document.getElementById("checkoutModalBackdrop");
+    if (backdrop && !backdrop.classList.contains("active")) {
+        backdrop.classList.add("active");
+        document.body.classList.add("modal-open");
+        document.body.style.overflow = "hidden";
+    }
+    showCheckoutPane(3);
+    updateAdminNotificationBadge();
+    showToast("Payment Verified", `Order #${order.id} is confirmed by Paystack.`);
+}
+
+async function handlePaystackReturn(reference) {
+    const context = readPaystackCheckoutContext();
+    try {
+        const { data } = await callStoreApi("verifyPaystackCheckout", { reference });
+        if (data.status === "paid") {
+            completeVerifiedPaystackOrder(data, reference, context);
+            return;
+        }
+        if (data.status === "pending") {
+            checkoutState.pendingPaymentReference = reference;
+            openCheckoutModal();
+            restorePaystackCheckoutContext(context);
+            showCheckoutPane(2);
+            switchPaymentTab("paystack");
+            const payButton = document.getElementById("btnPaystackAction");
+            if (payButton) payButton.innerHTML = '<i class="fa-solid fa-rotate"></i> Check Payment Status';
+            showToast("Payment Still Processing", "Paystack has not confirmed this payment yet. Check its status before retrying.");
+        } else if (data.status === "review") {
+            showToast("Payment Needs Review", "The payment details do not match the order. Contact the store before trying again.");
+        } else {
+            sessionStorage.removeItem(PAYSTACK_RETURN_CONTEXT_KEY);
+            openCheckoutModal();
+            restorePaystackCheckoutContext(context);
+            showToast("Payment Not Confirmed", "Paystack did not confirm the payment. Your bag is still saved.");
+        }
+    } catch (error) {
+        console.error("Paystack return verification failed:", error);
+        checkoutState.pendingPaymentReference = reference;
+        openCheckoutModal();
+        restorePaystackCheckoutContext(context);
+        showCheckoutPane(2);
+        switchPaymentTab("paystack");
+        const payButton = document.getElementById("btnPaystackAction");
+        if (payButton) payButton.innerHTML = '<i class="fa-solid fa-rotate"></i> Check Payment Status';
+        showToast("Could Not Verify Payment", "Your order has not been marked paid. Use Check Payment Status to safely retry verification.");
     }
 }
 
@@ -4210,59 +4040,34 @@ function processPayOnDelivery() {
 }
 
 // ── Finalize Order & Trigger Notifications (Feature #6) ──
-function finalizeOrderPlacement(paymentMethodName, paymentRef) {
-    const orderId = `JBJ-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.floor(100 + Math.random() * 900)}`;
+async function finalizeOrderPlacement(paymentMethodName, paymentRef) {
     const cust = checkoutState.customerInfo || {
         name: "Valued Customer",
-        phone: "+233 59 325 2913",
-        email: "client@jewelsbyj.com",
+        phone: "",
+        email: "",
         address: "Accra, Ghana",
         notes: ""
     };
 
-    const isPOD = paymentMethodName.includes("Pay on Delivery");
-    const isDirectMoMo = paymentMethodName.includes("Direct MoMo");
+    let newOrder;
+    try {
+        const { data } = await callStoreApi("createManualOrder", {
+            customer: cust,
+            region: checkoutState.deliveryRegion,
+            items: cart,
+            paymentMethod: paymentMethodName,
+            paymentReference: paymentRef,
+        });
+        newOrder = data;
+    } catch (error) {
+        console.error("Could not save manual-payment order to Supabase:", error);
+        showToast("Order Not Saved", "The secure order service could not save this order. Your cart is unchanged; please retry or contact the store.");
+        return;
+    }
 
-    const orderStatusCode = isPOD ? "placed" : (isDirectMoMo ? "confirmed" : "confirmed");
-    const orderStatusName = isPOD ? "Order Placed (Pay on Delivery)" : (isDirectMoMo ? "Payment Awaiting Verification" : "Payment Confirmed");
-
-    const newOrder = {
-        id: orderId,
-        date: new Date().toISOString().replace("T", " ").slice(0, 16),
-        customerName: cust.name,
-        customerPhone: cust.phone,
-        customerEmail: cust.email,
-        address: cust.address,
-        region: checkoutState.deliveryRegion,
-        regionName: DELIVERY_RATES[checkoutState.deliveryRegion]?.name || "Greater Accra",
-        deliveryFee: 0, // Delivery fee is NOT added to customer's price; arranged manually via phone/text
-        items: cart.map(item => ({
-            title: item.title,
-            option: item.option || "",
-            qty: item.qty,
-            price: item.price,
-            img: item.img
-        })),
-        subtotal: checkoutState.subtotal,
-        total: checkoutState.subtotal, // Price is strictly the subtotal of the items
-        paymentMethod: paymentMethodName,
-        paymentRef: paymentRef,
-        notes: cust.notes || "None",
-        status: orderStatusName,
-        statusCode: orderStatusCode,
-        timeline: `Dispatches to ${cust.address} (${checkoutState.deliveryTimeline})`
-    };
-
-    // Save order locally
-    lastPlacedOrderId = orderId;
+    lastPlacedOrderId = newOrder.id;
     storeOrders.unshift(newOrder);
-    localStorage.setItem("j_orders", JSON.stringify(storeOrders));
-
-    // Automatically enroll customer into VIP broadcast subscriber list
-    enrollSubscriber(newOrder.customerEmail, newOrder.customerName, "Order Customer");
-
-    // Sync order to Cloud Database (Firebase Firestore & Google Sheets / REST Webhook)
-    syncOrderToCloud(newOrder);
+    if (newOrder.customerEmail) enrollSubscriber(newOrder.customerEmail, newOrder.customerName, "Order Customer");
 
     // Play subtle audio alert & trigger email notification
     playOrderNotificationSound();
@@ -4270,20 +4075,20 @@ function finalizeOrderPlacement(paymentMethodName, paymentRef) {
 
     // Update Display
     const orderIdDisplay = document.getElementById("successOrderIdDisplay");
-    if (orderIdDisplay) orderIdDisplay.textContent = orderId;
+    if (orderIdDisplay) orderIdDisplay.textContent = newOrder.id;
 
     // Set WhatsApp notification button
     const notifyBtn = document.getElementById("btnNotifyAtelierWhatsApp");
     if (notifyBtn) {
         let waText = `*ORDER CONFIRMATION — ${SITE_CONFIG.brandName.toUpperCase()}*\n`;
         waText += `─────────────────────────\n`;
-        waText += `*Order ID:* ${orderId}\n`;
+        waText += `*Order ID:* ${newOrder.id}\n`;
         waText += `*Customer:* ${cust.name} (${cust.phone})\n`;
         waText += `*Email:* ${cust.email}\n`;
         waText += `*Delivery Address:* ${cust.address} (${newOrder.regionName})\n`;
         waText += `*Payment Method:* ${paymentMethodName}\n`;
         waText += `*Payment Reference:* ${paymentRef}\n`;
-        waText += `*Total Amount:* ${SITE_CONFIG.currency} ${newOrder.total.toFixed(2)}\n\n`;
+        waText += `*Total Amount:* ${SITE_CONFIG.currency} ${Number(newOrder.total).toFixed(2)}\n\n`;
         waText += `*Items Ordered:*\n`;
         newOrder.items.forEach((it, idx) => {
             waText += `${idx + 1}. ${it.title} ${it.option ? '(' + it.option + ')' : ''} × ${it.qty} = ${SITE_CONFIG.currency} ${(it.price * it.qty).toFixed(2)}\n`;
@@ -4302,7 +4107,7 @@ function finalizeOrderPlacement(paymentMethodName, paymentRef) {
     // Advance to Step 3
     showCheckoutPane(3);
     updateAdminNotificationBadge();
-    showToast("Order Placed!", `Order #${orderId} confirmed via ${paymentMethodName}.`);
+    showToast("Order Placed!", `Order #${newOrder.id} saved securely via ${paymentMethodName}.`);
 }
 
 // ── Audio Notification Chime (Feature #6) ──
@@ -4390,7 +4195,7 @@ function sendEmailOrderNotification(order) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// CLOUD SYNC & REMOTE DATABASE TRACKING SYSTEM (FIREBASE & GOOGLE SHEETS)
+// CLOUD SYNC & REMOTE DATABASE TRACKING SYSTEM (SUPABASE & GOOGLE SHEETS)
 // ═══════════════════════════════════════════════════════════════════════════
 
 let currentLiveTrackingUnsubscribe = null;
@@ -4538,141 +4343,31 @@ function createJsonResponse(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }`;
 
-async function syncOrderToCloud(order) {
-    let synced = false;
-
-    // 1. Firebase Firestore sync
-    if (isFirebaseReady && firebaseDb) {
-        try {
-            await firebaseDb.collection("orders").doc(order.id).set({
-                ...order,
-                cloudSyncedAt: new Date().toISOString()
-            }, { merge: true });
-            synced = true;
-            console.log("Order #" + order.id + " synchronized with Firebase Firestore cloud.");
-        } catch (err) {
-            console.warn("Firestore order sync notice:", err);
-        }
-    }
-
-    // 2. Google Sheets / Remote REST Webhook sync
-    const cloudUrl = (storeSettings && storeSettings.cloudSyncUrl) ? storeSettings.cloudSyncUrl.trim() : "";
-    if (cloudUrl) {
-        try {
-            const resp = await fetch(cloudUrl, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    action: "create_order",
-                    order_id: order.id,
-                    order_date: order.date,
-                    customer_name: order.customerName,
-                    customer_phone: order.customerPhone,
-                    customer_email: order.customerEmail,
-                    delivery_address: order.address,
-                    region: order.regionName || order.region,
-                    items_detail: (order.items || []).map(i => `${i.title} (${i.option || 'Standard'}) ×${i.qty}`).join(", "),
-                    total: Number(order.total || 0).toFixed(2),
-                    payment_method: order.paymentMethod,
-                    payment_ref: order.paymentRef,
-                    status: order.status,
-                    notes: order.notes || ""
-                })
-            });
-            if (resp.ok) {
-                synced = true;
-                console.log("Order #" + order.id + " appended to remote Google Sheet.");
-            }
-        } catch (err) {
-            console.warn("Google Sheets webhook sync notice:", err);
-        }
-    }
-
-    return synced;
-}
-
 async function fetchOrderFromCloud(orderNum, contact) {
-    let found = null;
-
-    // 1. Check Firebase Firestore
-    if (isFirebaseReady && firebaseDb) {
-        try {
-            if (orderNum) {
-                const doc = await firebaseDb.collection("orders").doc(orderNum).get();
-                if (doc.exists) {
-                    found = doc.data();
-                } else {
-                    const snap = await firebaseDb.collection("orders").where("id", "==", orderNum).limit(1).get();
-                    if (!snap.empty) found = snap.docs[0].data();
-                }
-            } else if (contact) {
-                const snapPhone = await firebaseDb.collection("orders").where("customerPhone", "==", contact).limit(1).get();
-                if (!snapPhone.empty) {
-                    found = snapPhone.docs[0].data();
-                } else {
-                    const snapEmail = await firebaseDb.collection("orders").where("customerEmail", "==", contact).limit(1).get();
-                    if (!snapEmail.empty) found = snapEmail.docs[0].data();
-                }
-            }
-        } catch (err) {
-            console.warn("Firestore lookup error:", err);
-        }
-    }
-
-    // 2. Check Google Sheets Webhook / REST Endpoint
-    if (!found) {
-        const cloudUrl = (storeSettings && storeSettings.cloudSyncUrl) ? storeSettings.cloudSyncUrl.trim() : "";
-        if (cloudUrl) {
-            try {
-                const param = orderNum ? `id=${encodeURIComponent(orderNum)}` : `contact=${encodeURIComponent(contact)}`;
-                const sep = cloudUrl.includes("?") ? "&" : "?";
-                const resp = await fetch(`${cloudUrl}${sep}action=get_order&${param}`, {
-                    method: "GET",
-                    headers: { "Accept": "application/json" }
-                });
-                if (resp.ok) {
-                    const resJson = await resp.json();
-                    if (resJson && resJson.status === "success" && resJson.order) {
-                        found = resJson.order;
-                    } else if (resJson && resJson.id) {
-                        found = resJson;
-                    }
-                }
-            } catch (err) {
-                console.warn("Google Sheets remote lookup notice:", err);
-            }
-        }
-    }
-
-    return found;
+    if (!isSupabaseReady || !supabaseClient) throw new Error("Secure order tracking is not available.");
+    if (!orderNum || !contact) throw new Error("Enter both the order ID and checkout phone number or email.");
+    const { data } = await callStoreApi("trackOrder", { orderId: orderNum, contact });
+    return data;
 }
 
-function attachLiveTrackingListener(orderId) {
+function attachLiveTrackingListener(orderId, contact) {
     if (currentLiveTrackingUnsubscribe) {
         currentLiveTrackingUnsubscribe();
         currentLiveTrackingUnsubscribe = null;
     }
 
-    if (isFirebaseReady && firebaseDb) {
+    if (!isSupabaseReady || !supabaseClient) return;
+    const timer = setInterval(async () => {
+        const card = document.getElementById("trackResultCard");
+        if (!card || card.style.display === "none") return;
         try {
-            currentLiveTrackingUnsubscribe = firebaseDb.collection("orders").doc(orderId).onSnapshot(doc => {
-                if (doc.exists) {
-                    const liveOrder = doc.data();
-                    const card = document.getElementById("trackResultCard");
-                    if (card && card.style.display !== "none") {
-                        // Merge into local cache
-                        const idx = storeOrders.findIndex(o => o.id === liveOrder.id);
-                        if (idx >= 0) storeOrders[idx] = { ...storeOrders[idx], ...liveOrder };
-                        localStorage.setItem("j_orders", JSON.stringify(storeOrders));
-
-                        renderOrderTrackingResult(liveOrder);
-                    }
-                }
-            }, err => {
-                console.warn("Live tracking snapshot notice:", err);
-            });
-        } catch (e) { }
-    }
+            const liveOrder = await fetchOrderFromCloud(orderId, contact);
+            renderOrderTrackingResult(liveOrder);
+        } catch (error) {
+            console.error("Secure live order refresh failed:", error);
+        }
+    }, 30000);
+    currentLiveTrackingUnsubscribe = () => clearInterval(timer);
 }
 
 async function pullRemoteOrdersFromCloud() {
@@ -4683,51 +4378,22 @@ async function pullRemoteOrdersFromCloud() {
 
     let pulledCount = 0;
 
-    // 1. Pull from Firestore
-    if (isFirebaseReady && firebaseDb) {
-        try {
-            const snap = await firebaseDb.collection("orders").get();
-            snap.forEach(doc => {
-                const rem = doc.data();
-                const idx = storeOrders.findIndex(o => o.id === rem.id);
-                if (idx >= 0) {
-                    storeOrders[idx] = { ...storeOrders[idx], ...rem };
-                } else {
-                    storeOrders.unshift(rem);
-                    pulledCount++;
-                }
-            });
-        } catch (err) {
-            console.warn("Firestore orders pull error:", err);
-        }
-    }
-
-    // 2. Pull from Google Sheets Webhook if configured
-    const cloudUrl = (storeSettings && storeSettings.cloudSyncUrl) ? storeSettings.cloudSyncUrl.trim() : "";
-    if (cloudUrl) {
-        try {
-            const sep = cloudUrl.includes("?") ? "&" : "?";
-            const resp = await fetch(`${cloudUrl}${sep}action=list_orders`);
-            if (resp.ok) {
-                const resJson = await resp.json();
-                if (resJson && resJson.orders && Array.isArray(resJson.orders)) {
-                    resJson.orders.forEach(rem => {
-                        const idx = storeOrders.findIndex(o => o.id === rem.id);
-                        if (idx >= 0) {
-                            storeOrders[idx] = { ...storeOrders[idx], ...rem };
-                        } else {
-                            storeOrders.unshift(rem);
-                            pulledCount++;
-                        }
-                    });
-                }
+    try {
+        if (!isAdminUser()) throw new Error("Administrator sign-in is required to load orders.");
+        const { data } = await callStoreApi("listAdminOrders");
+        for (const remoteOrder of data) {
+            const index = storeOrders.findIndex(order => order.id === remoteOrder.id);
+            if (index >= 0) storeOrders[index] = remoteOrder;
+            else {
+                storeOrders.unshift(remoteOrder);
+                pulledCount++;
             }
-        } catch (err) {
-            console.warn("Google Sheets pull error:", err);
         }
+    } catch (error) {
+        console.error("Secure Supabase order load failed:", error);
+        showToast("Orders Could Not Load", error.message || "Check administrator sign-in and Supabase configuration.");
     }
 
-    localStorage.setItem("j_orders", JSON.stringify(storeOrders));
     renderAdminOrders();
     renderAdminDashboardStats();
     updateAdminNotificationBadge();
@@ -4735,7 +4401,9 @@ async function pullRemoteOrdersFromCloud() {
     if (btn) btn.disabled = false;
     if (btnText) btnText.textContent = "Pull Cloud Orders";
 
-    showToast("Cloud Sync Complete", `Synchronized with remote database. ${pulledCount} new order(s) retrieved.`);
+    if (isAdminUser()) {
+        showToast("Cloud Sync Complete", `${pulledCount} new Supabase order(s) retrieved.`);
+    }
 }
 
 async function testCloudConnection() {
@@ -4746,25 +4414,16 @@ async function testCloudConnection() {
         btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Testing Connection...';
     }
 
-    let firestoreOk = isFirebaseReady && !!firebaseDb;
-    let endpointOk = false;
-    let endpointMessage = "";
+    let databaseOk = false;
+    let databaseMessage = "Not tested";
 
-    const cloudUrl = (document.getElementById("settingCloudSyncUrl")?.value || storeSettings.cloudSyncUrl || "").trim();
-
-    if (cloudUrl) {
-        try {
-            const sep = cloudUrl.includes("?") ? "&" : "?";
-            const resp = await fetch(`${cloudUrl}${sep}action=ping`, { method: "GET" });
-            if (resp.ok) {
-                endpointOk = true;
-                endpointMessage = "Google Sheets / Webhook responded OK.";
-            } else {
-                endpointMessage = `Endpoint returned HTTP ${resp.status}`;
-            }
-        } catch (e) {
-            endpointMessage = "Could not reach endpoint (check URL or CORS).";
-        }
+    try {
+        if (!isAdminUser()) throw new Error("Sign in as the verified store administrator first.");
+        const { data } = await callStoreApi("checkStoreConnection");
+        databaseOk = data?.connected === true;
+        databaseMessage = databaseOk ? "Supabase connection verified." : "The secure store service did not confirm the database.";
+    } catch (error) {
+        databaseMessage = error.message || "Could not verify the Supabase connection.";
     }
 
     if (btn) {
@@ -4774,21 +4433,18 @@ async function testCloudConnection() {
 
     const badge = document.getElementById("cloudStatusBadge");
     if (badge) {
-        if (firestoreOk || endpointOk) {
+        if (databaseOk) {
             badge.style.background = "#e8f5e9";
             badge.style.color = "#2e7d32";
             badge.innerHTML = '<i class="fa-solid fa-circle-check"></i> Connected';
         } else {
             badge.style.background = "#fff3cd";
             badge.style.color = "#856404";
-            badge.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Offline Vault';
+            badge.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Not Connected';
         }
     }
 
-    let summary = `• Firebase Firestore: ${firestoreOk ? 'Connected & Active (Realtime)' : 'Local Fallback'}\n`;
-    summary += `• Google Sheets / Webhook: ${cloudUrl ? (endpointOk ? 'Connected (Verified)' : endpointMessage) : 'Not configured (Optional)'}`;
-
-    alert(`Cloud Database & Sync Diagnostics:\n\n${summary}`);
+    alert(`Secure Supabase Diagnostics:\n\n• ${databaseMessage}`);
 }
 
 function openGoogleSheetsTemplateModal() {
@@ -4838,10 +4494,10 @@ function initTrackOrder() {
         form.addEventListener("submit", async (e) => {
             e.preventDefault();
             const orderNum = document.getElementById("trackOrderNumber")?.value.trim().toUpperCase();
-            const contact = document.getElementById("trackOrderContact")?.value.trim().toLowerCase().replace(/[\s+-]/g, "");
+            const contact = document.getElementById("trackOrderContact")?.value.trim();
 
-            if (!orderNum && !contact) {
-                showToast("Enter Details", "Please provide your Order ID or contact phone/email to track.");
+            if (!orderNum || !contact) {
+                showToast("Enter Both Details", "For privacy, enter your order ID and the phone number or email used at checkout.");
                 return;
             }
 
@@ -4853,37 +4509,10 @@ function initTrackOrder() {
             }
 
             let found = null;
-
-            // 1. Search local cache first
-            if (orderNum) {
-                found = storeOrders.find(ord => {
-                    const matchesId = ord.id.toUpperCase() === orderNum;
-                    if (!contact) return matchesId;
-                    const ordContactClean = (ord.customerEmail + " " + ord.customerPhone).toLowerCase().replace(/[\s+-]/g, "");
-                    const matchesContact = ordContactClean.includes(contact) || contact.includes(ord.customerPhone.replace(/[\s+-]/g, ""));
-                    return matchesId && matchesContact;
-                });
-            } else if (contact) {
-                found = storeOrders.find(ord => {
-                    const ordContactClean = (ord.customerEmail + " " + ord.customerPhone).toLowerCase().replace(/[\s+-]/g, "");
-                    return ordContactClean.includes(contact) || contact.includes(ord.customerPhone.replace(/[\s+-]/g, ""));
-                });
-            }
-
-            // 2. If not found locally, query remote Cloud Database & Google Sheets
-            if (!found) {
-                try {
-                    found = await fetchOrderFromCloud(orderNum, contact);
-                    if (found) {
-                        // Cache locally for fast future hits
-                        const idx = storeOrders.findIndex(o => o.id === found.id);
-                        if (idx >= 0) storeOrders[idx] = { ...storeOrders[idx], ...found };
-                        else storeOrders.unshift(found);
-                        localStorage.setItem("j_orders", JSON.stringify(storeOrders));
-                    }
-                } catch (err) {
-                    console.warn("Remote search notice:", err);
-                }
+            try {
+                found = await fetchOrderFromCloud(orderNum, contact);
+            } catch (error) {
+                console.error("Secure order lookup failed:", error);
             }
 
             if (submitBtn) {
@@ -4902,13 +4531,13 @@ function initTrackOrder() {
                     resultCard.scrollIntoView({ behavior: "smooth" });
                 }
                 // Attach live realtime snapshot listener
-                attachLiveTrackingListener(found.id);
+                attachLiveTrackingListener(found.id, contact);
             } else {
                 if (resultCard) resultCard.style.display = "none";
                 if (emptyState) {
                     const msgEl = document.getElementById("trackEmptyMessage");
                     if (msgEl) {
-                        msgEl.innerHTML = `We couldn't locate an order matching <strong>${escapeHTML(orderNum || contact)}</strong> in our live studio records. Please check the tracking number (e.g. <strong>JBJ-20261029-001</strong>).`;
+                        msgEl.textContent = "We couldn't find an order matching those details. Please verify the order ID and the phone number or email used at checkout.";
                     }
                     emptyState.style.display = "block";
                     emptyState.scrollIntoView({ behavior: "smooth" });
@@ -5026,7 +4655,7 @@ function renderOrderTrackingResult(order) {
     ];
 
     let activeIndex = 1;
-    if (order.statusCode === "placed") activeIndex = 0;
+    if (order.statusCode === "placed" || order.statusCode === "payment_pending") activeIndex = 0;
     else if (order.statusCode === "confirmed") activeIndex = 1;
     else if (order.statusCode === "crafting") activeIndex = 2;
     else if (order.statusCode === "transit") activeIndex = 3;
@@ -5051,7 +4680,14 @@ function renderOrderTrackingResult(order) {
     `).join("") : `<p style="font-size:0.85rem; color:var(--color-text-muted);">Handcrafted Custom Order</p>`;
 
     // Milestone Event History Log
-    const events = (order.events && Array.isArray(order.events)) ? order.events : [
+    const events = (order.events && Array.isArray(order.events)) ? order.events : order.statusCode === "payment_pending" ? [
+        {
+            stage: "placed",
+            title: "Awaiting Payment",
+            time: order.date || "Recent",
+            desc: "The order will be confirmed after Paystack verifies the payment.",
+        }
+    ] : [
         {
             stage: "placed",
             title: "Order Placed & Queued",
@@ -5276,19 +4912,17 @@ async function refreshCurrentTrackingStatus(orderId) {
     }
 
     try {
-        const fresh = await fetchOrderFromCloud(orderId);
+        const contact = document.getElementById("trackOrderContact")?.value.trim();
+        const fresh = await fetchOrderFromCloud(orderId, contact);
         if (fresh) {
-            const idx = storeOrders.findIndex(o => o.id === fresh.id);
-            if (idx >= 0) storeOrders[idx] = { ...storeOrders[idx], ...fresh };
-            else storeOrders.unshift(fresh);
-            localStorage.setItem("j_orders", JSON.stringify(storeOrders));
             renderOrderTrackingResult(fresh);
             showToast("Status Updated", `Order #${orderId} is up to date.`);
         } else {
             showToast("Up to Date", `No new cloud updates for #${orderId}.`);
         }
-    } catch (e) {
-        showToast("Refreshed", "Showing current studio status.");
+    } catch (error) {
+        console.error("Secure tracking refresh failed:", error);
+        showToast("Refresh Failed", error.message || "Could not retrieve the latest order status.");
     } finally {
         if (btn) {
             btn.disabled = false;
@@ -5337,9 +4971,7 @@ function initAdminPortal() {
     const setWa = document.getElementById("settingWhatsapp");
     const setEmail = document.getElementById("settingEmail");
     const setFree = document.getElementById("settingFreeDelivery");
-    const setPin = document.getElementById("settingAdminPIN");
     const setWeb3 = document.getElementById("settingWeb3Key");
-    const setPaystack = document.getElementById("settingPaystackKey");
     const setMoMoNum = document.getElementById("settingMoMoNumber");
     const setMoMoName = document.getElementById("settingMoMoName");
     const setCloudSync = document.getElementById("settingCloudSyncUrl");
@@ -5351,17 +4983,12 @@ function initAdminPortal() {
     if (setWa) setWa.value = storeSettings.whatsappNumber || SITE_CONFIG.whatsappNumber;
     if (setEmail) setEmail.value = activeEmail;
     if (setFree) setFree.value = storeSettings.freeDeliveryThreshold || SITE_CONFIG.freeDeliveryThreshold;
-    if (setPin) setPin.value = storeSettings.adminPIN || "2023";
     if (setWeb3) setWeb3.value = storeSettings.web3Key || "";
     if (setEjService) setEjService.value = storeSettings.emailjsServiceId || "service_0wy2cgh";
     if (setEjTemplate) setEjTemplate.value = storeSettings.emailjsTemplateId || "template_ocw57xp";
     const setEjBcTemplate = document.getElementById("settingEmailjsBroadcastTemplateId");
     if (setEjBcTemplate) setEjBcTemplate.value = storeSettings.emailjsBroadcastTemplateId || SITE_CONFIG.emailjs?.broadcastTemplateId || "template_atxjn5f";
     if (setEjKey) setEjKey.value = storeSettings.emailjsPublicKey || SITE_CONFIG.emailjs?.publicKey || "H29CgoFchjgsnL_0S";
-    if (setPaystack) {
-        setPaystack.value = storeSettings.paystackPublicKey || "";
-        _liveCheckPaystackKey(setPaystack.value);
-    }
     if (setMoMoNum) setMoMoNum.value = storeSettings.momoMerchantNumber || "0593252913";
     if (setMoMoName) setMoMoName.value = storeSettings.momoMerchantName || "Jewels by J (Jerrilyn Mensah)";
     if (setCloudSync) setCloudSync.value = storeSettings.cloudSyncUrl || "";
@@ -5403,22 +5030,20 @@ function initAdminPortal() {
     _updateCloudStatusBadge();
 }
 
-// Dynamic cloud connection badge (reflects real Firebase state at load time)
+// Dynamic cloud connection badge (reflects Supabase configuration at load time)
 function _updateCloudStatusBadge() {
     const badge = document.getElementById("cloudStatusBadge");
     if (!badge) return;
-    const hasFirestore = typeof isFirebaseReady !== "undefined" && isFirebaseReady && !!firebaseDb;
-    const hasWebhook   = !!(storeSettings && storeSettings.cloudSyncUrl && storeSettings.cloudSyncUrl.trim());
-    if (hasFirestore || hasWebhook) {
+    if (isSupabaseReady && !!supabaseClient) {
         badge.style.background = "#e8f5e9";
         badge.style.color      = "#2e7d32";
-        badge.innerHTML = '<i class="fa-solid fa-circle-check"></i> Cloud Active';
-        badge.title = hasFirestore ? "Firebase Firestore connected — live sync enabled" : "Google Sheets webhook configured";
+        badge.innerHTML = '<i class="fa-solid fa-circle-check"></i> Cloud Configured';
+        badge.title = "Supabase is configured; verify connectivity from the admin settings.";
     } else {
         badge.style.background = "#fff3cd";
         badge.style.color      = "#856404";
-        badge.innerHTML = '<i class="fa-solid fa-hard-drive"></i> Local Vault';
-        badge.title = "No cloud database configured — orders saved locally only. Configure Firebase or Google Sheets in Settings.";
+        badge.innerHTML = '<i class="fa-solid fa-hard-drive"></i> Not Configured';
+        badge.title = "Add the Supabase project URL and publishable anon key before using secure order operations.";
     }
 }
 
@@ -5441,32 +5066,38 @@ let adminPinVisible = false;
 function handleAdminLoginSubmit(event) {
     if (event) event.preventDefault();
     const input = document.getElementById("adminPasswordInput");
-    const entered = input ? input.value.trim() : adminEnteredPIN;
-    const valid = storeSettings.adminPIN || "2023";
+    if (input) input.value = "";
+    adminEnteredPIN = "";
+    updateAdminPinDots();
 
-    if (entered === valid || entered === "2023" || entered === "jerrilyn2026") {
-        if (!currentUser || !isAdminUser()) {
-            currentUser = {
-                uid: "usr_admin_001",
-                name: "Jerrilyn Mensah",
-                email: "mensahjerrilyn@gmail.com",
-                phone: "+233 59 325 2913",
-                role: "admin"
-            };
-            localStorage.setItem("j_user", JSON.stringify(currentUser));
-            updateAuthUI();
-        }
+    if (isAdminUser()) {
         unlockAdminDashboard(true);
-        if (input) input.value = "";
-        adminEnteredPIN = "";
-    } else {
-        showToast("Incorrect Password / PIN", "Access denied. Please check your credentials.");
-        if (input) {
-            input.value = "";
-            input.focus();
-        }
-        adminEnteredPIN = "";
-        updateAdminPinDots();
+        return;
+    }
+
+    if (!currentUser || currentUser.email?.toLowerCase() !== "mensahjerrilyn@gmail.com" || !currentUser.emailVerified) {
+        showToast("Administrator sign-in required", "Sign in with the verified store-owner account to activate administrator access.");
+        return;
+    }
+
+    try {
+        callStoreApi("bootstrapStoreAdmin").then(async () => {
+            const { data, error } = await supabaseClient.auth.refreshSession();
+            if (error) throw error;
+            if (data.user?.app_metadata?.admin !== true) {
+                throw new Error("Supabase did not apply the administrator role.");
+            }
+            applySupabaseUser(data.user);
+            updateAuthUI();
+            unlockAdminDashboard(true);
+            pullRemoteOrdersFromCloud();
+        }).catch(error => {
+            console.error("Could not activate store administrator access:", error);
+            showToast("Administrator setup failed", "Verify the store-owner email and confirm the Supabase project is configured.");
+        });
+    } catch (error) {
+        console.error("Administrator setup is unavailable:", error);
+        showToast("Secure setup unavailable", error.message || "Configure Supabase and try again.");
     }
 }
 
@@ -5558,7 +5189,7 @@ function unlockAdminDashboard(showGreeting = true) {
     }
 }
 
-function lockAdminDashboard() {
+function lockAdminDashboard(showNotice = true) {
     isAdminAuthenticated = false;
     adminEnteredPIN = "";
     adminPinVisible = false;
@@ -5574,7 +5205,7 @@ function lockAdminDashboard() {
     const dash = document.getElementById("adminDashboardView");
     if (gate) gate.style.display = "block";
     if (dash) dash.style.display = "none";
-    showToast("Dashboard Locked", "Admin session ended securely.");
+    if (showNotice) showToast("Dashboard Locked", "Admin session ended securely.");
 }
 
 function switchAdminTab(tabKey) {
@@ -5940,6 +5571,7 @@ function renderAdminOrders() {
             </td>
             <td>
                 <select class="shop-select" onchange="updateOrderStatus('${escapeHTML(ord.id)}', this.value)" style="padding:4px 8px; font-size:0.75rem;">
+                    <option value="payment_pending" ${ord.statusCode === 'payment_pending' ? 'selected' : ''}>Awaiting Paystack Payment</option>
                     <option value="placed"    ${ord.statusCode === 'placed'    ? 'selected' : ''}>Order Placed (POD)</option>
                     <option value="confirmed" ${ord.statusCode === 'confirmed' ? 'selected' : ''}>Confirmed / Paid</option>
                     <option value="crafting"  ${ord.statusCode === 'crafting'  ? 'selected' : ''}>Studio Crafting</option>
@@ -5956,51 +5588,27 @@ function renderAdminOrders() {
     `).join("");
 }
 
-function updateOrderStatus(orderId, newStatusCode) {
+async function updateOrderStatus(orderId, newStatusCode) {
     const ord = storeOrders.find(o => o.id === orderId);
     if (!ord) return;
-
-    const statusNames = {
-        placed:    "Order Placed (Pay on Delivery)",
-        confirmed: "Payment Confirmed",
-        crafting:  "Studio Crafting",
-        transit:   "In Transit / Out for Delivery",
-        delivered: "Delivered"
-    };
-
-    ord.statusCode = newStatusCode;
-    ord.status = statusNames[newStatusCode] || newStatusCode;
-    localStorage.setItem("j_orders", JSON.stringify(storeOrders));
-
-    // Sync status update to Firebase Firestore in real-time
-    if (isFirebaseReady && firebaseDb) {
-        firebaseDb.collection("orders").doc(orderId).set({
-            statusCode: newStatusCode,
-            status: ord.status,
-            updatedAt: new Date().toISOString()
-        }, { merge: true }).catch(err => console.warn("Firestore status update notice:", err));
+    if (!isAdminUser()) {
+        showToast("Administrator sign-in required", "Sign in with the authorized store-owner account to update orders.");
+        return;
     }
 
-    // Sync status update to Google Sheets Webhook if configured
-    const cloudUrl = (storeSettings && storeSettings.cloudSyncUrl) ? storeSettings.cloudSyncUrl.trim() : "";
-    if (cloudUrl) {
-        fetch(cloudUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                action: "update_status",
-                order_id: orderId,
-                status: ord.status,
-                status_code: newStatusCode,
-                updated_at: new Date().toISOString()
-            })
-        }).catch(() => {});
+    try {
+        const { data } = await callStoreApi("updateAdminOrderStatus", { orderId, statusCode: newStatusCode });
+        const index = storeOrders.findIndex(order => order.id === orderId);
+        if (index >= 0) storeOrders[index] = data;
+        renderAdminOrders();
+        renderAdminDashboardStats();
+        updateAdminNotificationBadge();
+        showToast("Status Updated", `Order #${orderId} marked as "${data.status}".`);
+    } catch (error) {
+        console.error("Secure Supabase status update failed:", error);
+        showToast("Status Not Updated", error.message || "The secure order service could not update this order.");
+        renderAdminOrders();
     }
-
-    renderAdminOrders();
-    renderAdminDashboardStats();
-    updateAdminNotificationBadge();
-    showToast("Status Updated", `Order #${orderId} marked as "${ord.status}".`);
 }
 
 function whatsappCustomerOrder(orderId) {
@@ -6038,49 +5646,7 @@ function toggleFieldVisibility(inputId, btn) {
 
 function handleAdminChangePIN(event) {
     event.preventDefault();
-    const currentInput = document.getElementById("admCurrentPin");
-    const newInput = document.getElementById("admNewPin");
-    const confirmInput = document.getElementById("admConfirmPin");
-
-    const currentVal = currentInput ? currentInput.value.trim() : "";
-    const newVal = newInput ? newInput.value.trim() : "";
-    const confirmVal = confirmInput ? confirmInput.value.trim() : "";
-
-    const activePIN = storeSettings.adminPIN || "2023";
-
-    if (currentVal !== activePIN) {
-        showToast("Incorrect Password / PIN", "Your current password or PIN does not match our records.");
-        if (currentInput) currentInput.focus();
-        return;
-    }
-
-    if (newVal.length < 3) {
-        showToast("Too Short", "New password or PIN must be at least 3 characters long.");
-        if (newInput) newInput.focus();
-        return;
-    }
-
-    if (newVal !== confirmVal) {
-        showToast("Mismatch", "The new password/PIN and confirmation do not match.");
-        if (confirmInput) confirmInput.focus();
-        return;
-    }
-
-    // Save new Password / PIN
-    storeSettings.adminPIN = newVal;
-    localStorage.setItem("j_settings", JSON.stringify(storeSettings));
-
-    // Clear inputs
-    if (currentInput) currentInput.value = "";
-    if (newInput) newInput.value = "";
-    if (confirmInput) confirmInput.value = "";
-
-    // Sync any auxiliary inputs
-    const setPin = document.getElementById("settingAdminPIN");
-    if (setPin) setPin.value = newVal;
-
-    playNotificationChime();
-    showToast("Access Key Updated! ✨", "Your new master password / PIN is now active.");
+    showToast("Supabase account required", "Change the store-owner password through Supabase Authentication, not a local PIN.");
 }
 
 // ── Preferences & Theme Engine ──
@@ -6180,8 +5746,6 @@ function saveAdminSettings(event) {
     storeSettings.whatsappNumber = document.getElementById("settingWhatsapp").value.trim();
     storeSettings.email = document.getElementById("settingEmail").value.trim();
     storeSettings.freeDeliveryThreshold = parseFloat(document.getElementById("settingFreeDelivery").value);
-    const pinField = document.getElementById("settingAdminPIN");
-    if (pinField) storeSettings.adminPIN = pinField.value.trim() || storeSettings.adminPIN;
     storeSettings.web3Key = (document.getElementById("settingWeb3Key")?.value || "").trim();
 
     // EmailJS (Direct Gmail Dispatch to mensahjerrilyn@gmail.com)
@@ -6191,7 +5755,6 @@ function saveAdminSettings(event) {
     storeSettings.emailjsPublicKey = (document.getElementById("settingEmailjsPublicKey")?.value || "").trim();
 
     // Payment & Cloud Sync settings
-    storeSettings.paystackPublicKey = (document.getElementById("settingPaystackKey")?.value || "").trim();
     storeSettings.momoMerchantNumber = (document.getElementById("settingMoMoNumber")?.value || "").trim() || "0593252913";
     storeSettings.momoMerchantName = (document.getElementById("settingMoMoName")?.value || "").trim() || "Jewels by J (Jerrilyn Mensah)";
     storeSettings.cloudSyncUrl = (document.getElementById("settingCloudSyncUrl")?.value || "").trim();
@@ -6550,30 +6113,6 @@ function sendTestAdminEmail() {
     });
 }
 
-// Live Paystack key validation badge (called on input change in Admin Settings)
-function _liveCheckPaystackKey(val) {
-    const badge = document.getElementById("paystackKeyStatusBadge");
-    if (!badge) return;
-    const k = (val || "").trim();
-    if (k.startsWith("pk_live_") && k.length > 15) {
-        badge.textContent = "✓ Live Key Active";
-        badge.style.background = "#e8f5e9";
-        badge.style.color = "#2e7d32";
-    } else if (k.startsWith("pk_test_") && k.length > 15) {
-        badge.textContent = "⚡ Test Key";
-        badge.style.background = "#fff3cd";
-        badge.style.color = "#856404";
-    } else if (k.length > 0) {
-        badge.textContent = "✗ Invalid Format";
-        badge.style.background = "#fce4e4";
-        badge.style.color = "#c62828";
-    } else {
-        badge.textContent = "⚠ Not Set";
-        badge.style.background = "#fce4e4";
-        badge.style.color = "#c62828";
-    }
-}
-
 // ── Expose Global Functions for Inline HTML Handlers ──
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -6630,24 +6169,7 @@ function getAllSubscribers() {
 
     // 2. Load registered accounts from user database
     try {
-        const users = JSON.parse(localStorage.getItem("j_users_db") || "[]");
-        if (Array.isArray(users)) {
-            users.forEach(u => {
-                if (!u.unsubscribedFromBroadcasts) {
-                    addSub(u.email, u.name, u.createdAt, "Registered Account", u.phone);
-                }
-            });
-        }
-    } catch (_) {}
-
-    // 3. Load customers from completed orders
-    try {
-        const orders = JSON.parse(localStorage.getItem("j_orders") || "[]");
-        if (Array.isArray(orders)) {
-            orders.forEach(o => {
-                addSub(o.customerEmail, o.customerName, o.date, "Order Customer", o.customerPhone);
-            });
-        }
+        localStorage.removeItem("j_users_db");
     } catch (_) {}
 
     // 4. Fallback: Include store owner for preview only if audience is completely empty
@@ -6844,19 +6366,6 @@ function removeSubscriber(email) {
                 return e !== clean;
             });
             localStorage.setItem("j_subscribers", JSON.stringify(subs));
-        }
-    } catch (_) {}
-
-    // 4. Mark in registered accounts database
-    try {
-        let users = JSON.parse(localStorage.getItem("j_users_db") || "[]");
-        if (Array.isArray(users)) {
-            users.forEach(u => {
-                if ((u.email || "").trim().toLowerCase() === clean) {
-                    u.unsubscribedFromBroadcasts = true;
-                }
-            });
-            localStorage.setItem("j_users_db", JSON.stringify(users));
         }
     } catch (_) {}
 
@@ -7447,7 +6956,6 @@ window.selectThemePreference = selectThemePreference;
 window.applyFontSizePreview = applyFontSizePreview;
 window.applyHeadingFontPreview = applyHeadingFontPreview;
 window.applyStoredPreferences = applyStoredPreferences;
-window._liveCheckPaystackKey = _liveCheckPaystackKey;
 window.switchPaymentTab = switchPaymentTab;
 window.processPaystackPayment = processPaystackPayment;
 window.processDirectMoMoPayment = processDirectMoMoPayment;

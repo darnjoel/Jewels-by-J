@@ -1,0 +1,319 @@
+import {
+  ADMIN_EMAIL,
+  adminDb,
+  consumeRateLimit,
+  corsHeaders,
+  createErrorResponse,
+  createOrderId,
+  getOrderData,
+  jsonResponse,
+  ORDER_STATUSES,
+  requireAdmin,
+  requireUser,
+  saveOrder,
+  StoreError,
+} from "../_shared/backend.ts";
+import {
+  CheckoutError,
+  normalizeCheckoutRequest,
+} from "../_shared/catalog.mjs";
+import { initializeCheckout, verifyCheckout } from "../_shared/payments.ts";
+
+function normalizedPhone(value: unknown) {
+  return typeof value === "string" ? value.replace(/\D/g, "") : "";
+}
+
+function publicOrder(order: Record<string, unknown>) {
+  const {
+    id,
+    date,
+    createdAt,
+    customerName,
+    customerPhone,
+    customerEmail,
+    address,
+    region,
+    regionName,
+    items,
+    subtotal,
+    total,
+    currency,
+    paymentMethod,
+    paymentRef,
+    paymentStatus,
+    status,
+    statusCode,
+    timeline,
+    notes,
+  } = order;
+  return {
+    id,
+    date,
+    createdAt,
+    customerName,
+    customerPhone,
+    customerEmail,
+    address,
+    region,
+    regionName,
+    items,
+    subtotal,
+    total,
+    currency,
+    paymentMethod,
+    paymentRef,
+    paymentStatus,
+    status,
+    statusCode,
+    timeline,
+    notes,
+  };
+}
+
+async function createManualOrder(data: Record<string, unknown>) {
+  if (
+    !["Direct MoMo Transfer", "Pay on Delivery (Accra Metro)"].includes(
+      String(data?.paymentMethod),
+    )
+  ) {
+    throw new StoreError(400, "Select a supported manual payment method.");
+  }
+  if (
+    data.paymentMethod === "Direct MoMo Transfer" &&
+    (typeof data.paymentReference !== "string" ||
+      !/^[A-Za-z0-9_-]{5,100}$/.test(data.paymentReference))
+  ) {
+    throw new StoreError(400, "Enter a valid Mobile Money transaction ID.");
+  }
+
+  let checkout;
+  try {
+    checkout = normalizeCheckoutRequest(data);
+  } catch (error) {
+    if (error instanceof CheckoutError) {
+      throw new StoreError(400, error.message);
+    }
+    throw error;
+  }
+  if (
+    data.paymentMethod === "Pay on Delivery (Accra Metro)" &&
+    !["accra-std", "accra-exp", "tema"].includes(checkout.region)
+  ) {
+    throw new StoreError(
+      412,
+      "Pay on Delivery is available in Greater Accra only.",
+    );
+  }
+
+  const now = new Date().toISOString();
+  const isDelivery = data.paymentMethod === "Pay on Delivery (Accra Metro)";
+  const orderId = createOrderId();
+  const order = {
+    id: orderId,
+    date: now.slice(0, 16).replace("T", " "),
+    createdAt: now,
+    customerName: checkout.customer.name,
+    customerPhone: checkout.customer.phone,
+    customerEmail: checkout.customer.email,
+    address: checkout.customer.address,
+    region: checkout.region,
+    regionName: checkout.regionName,
+    deliveryFee: 0,
+    items: checkout.items,
+    subtotal: checkout.subtotal,
+    total: checkout.subtotal,
+    currency: "GHS",
+    paymentMethod: data.paymentMethod,
+    paymentRef: isDelivery
+      ? `POD-${checkout.region.toUpperCase()}-${
+        crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase()
+      }`
+      : data.paymentReference,
+    paymentStatus: isDelivery ? "payment_on_delivery" : "manual_review",
+    status: isDelivery
+      ? "Order Placed (Pay on Delivery)"
+      : "Payment Awaiting Verification",
+    statusCode: isDelivery ? "placed" : "payment_pending",
+    timeline:
+      `Dispatches to ${checkout.customer.address} (delivery time to be confirmed)`,
+    notes: checkout.customer.notes || "None",
+  };
+
+  await saveOrder(order);
+  return order;
+}
+
+async function trackOrder(data: Record<string, unknown>) {
+  const orderId = typeof data?.orderId === "string"
+    ? data.orderId.trim().toUpperCase()
+    : "";
+  const contact = typeof data?.contact === "string" ? data.contact.trim() : "";
+  if (
+    !/^JBJ-\d{8}-[A-F0-9]{24}$/.test(orderId) || !contact ||
+    contact.length > 254
+  ) {
+    throw new StoreError(
+      400,
+      "Enter a valid order ID and the phone number or email used at checkout.",
+    );
+  }
+  const { data: row, error } = await adminDb
+    .from("orders")
+    .select("id, order_data")
+    .eq("id", orderId)
+    .maybeSingle();
+  if (error) {
+    console.error("Could not retrieve tracking order:", error.message);
+    throw new StoreError(503, "Order tracking is temporarily unavailable.");
+  }
+  if (!row) throw new StoreError(404, "No order matches those details.");
+  const order = getOrderData(row);
+  const matches = contact.includes("@")
+    ? contact.toLowerCase() === String(order.customerEmail || "").toLowerCase()
+    : normalizedPhone(contact) !== "" &&
+      normalizedPhone(contact) === normalizedPhone(order.customerPhone);
+  if (!matches) throw new StoreError(404, "No order matches those details.");
+  return publicOrder(order);
+}
+
+async function listAdminOrders() {
+  const { data, error } = await adminDb
+    .from("orders")
+    .select("order_data")
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (error) {
+    console.error("Could not load administrator orders:", error.message);
+    throw new StoreError(503, "Orders could not be loaded.");
+  }
+  return (data ?? []).map((row) => publicOrder(getOrderData(row)));
+}
+
+async function checkStoreConnection() {
+  const { error } = await adminDb.from("orders").select("id").limit(1);
+  if (error) {
+    console.error("Supabase orders table check failed:", error.message);
+    throw new StoreError(503, "The Supabase orders table is not ready.");
+  }
+  return { connected: true };
+}
+
+async function updateAdminOrderStatus(data: Record<string, unknown>) {
+  const orderId = typeof data?.orderId === "string"
+    ? data.orderId.trim().toUpperCase()
+    : "";
+  const statusCode = data?.statusCode;
+  if (
+    !/^JBJ-\d{8}-[A-F0-9]{24}$/.test(orderId) ||
+    !Object.hasOwn(ORDER_STATUSES, String(statusCode))
+  ) {
+    throw new StoreError(400, "The order or status is invalid.");
+  }
+  const { data: order, error } = await adminDb.rpc(
+    "update_store_order_status",
+    {
+      p_order_id: orderId,
+      p_status_code: statusCode,
+    },
+  );
+  if (error) {
+    const status = error.message.includes("could not be found")
+      ? 404
+      : error.message.includes("Paystack must verify")
+      ? 412
+      : 400;
+    throw new StoreError(status, error.message);
+  }
+  return publicOrder(order);
+}
+
+async function bootstrapStoreAdmin(request: Request) {
+  const user = await requireUser(request);
+  if (user.email?.toLowerCase() !== ADMIN_EMAIL || !user.email_confirmed_at) {
+    throw new StoreError(
+      403,
+      "Sign in with the verified store-owner account to activate administrator access.",
+    );
+  }
+  const { error } = await adminDb.auth.admin.updateUserById(user.id, {
+    app_metadata: { ...user.app_metadata, admin: true },
+  });
+  if (error) {
+    console.error(
+      "Could not enable the store-owner admin role:",
+      error.message,
+    );
+    throw new StoreError(503, "Administrator access could not be activated.");
+  }
+  return { status: "admin-enabled", refreshSession: true };
+}
+
+Deno.serve(async (request) => {
+  if (request.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders(request) });
+  }
+  if (request.method !== "POST") {
+    return jsonResponse(request, { error: "Method not allowed." }, 405);
+  }
+
+  let body: Record<string, unknown>;
+  try {
+    const parsed = await request.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new StoreError(400, "A valid store operation is required.");
+    }
+    body = parsed as Record<string, unknown>;
+  } catch (error) {
+    if (error instanceof StoreError) return createErrorResponse(request, error);
+    return jsonResponse(request, {
+      error: "The request body must be valid JSON.",
+    }, 400);
+  }
+
+  try {
+    const action = body?.action;
+    switch (action) {
+      case "initializePaystackCheckout":
+        await consumeRateLimit(request, action, 6);
+        return jsonResponse(request, {
+          data: await initializeCheckout(
+            body,
+            Deno.env.get("PAYSTACK_SECRET_KEY") ?? "",
+          ),
+        });
+      case "verifyPaystackCheckout":
+        await consumeRateLimit(request, action, 12);
+        return jsonResponse(request, {
+          data: await verifyCheckout(
+            body?.reference,
+            Deno.env.get("PAYSTACK_SECRET_KEY") ?? "",
+          ),
+        });
+      case "createManualOrder":
+        await consumeRateLimit(request, action, 10);
+        return jsonResponse(request, { data: await createManualOrder(body) });
+      case "trackOrder":
+        await consumeRateLimit(request, action, 30);
+        return jsonResponse(request, { data: await trackOrder(body) });
+      case "listAdminOrders":
+        await requireAdmin(request);
+        return jsonResponse(request, { data: await listAdminOrders() });
+      case "checkStoreConnection":
+        await requireAdmin(request);
+        return jsonResponse(request, { data: await checkStoreConnection() });
+      case "updateAdminOrderStatus":
+        await requireAdmin(request);
+        return jsonResponse(request, {
+          data: await updateAdminOrderStatus(body),
+        });
+      case "bootstrapStoreAdmin":
+        return jsonResponse(request, {
+          data: await bootstrapStoreAdmin(request),
+        });
+      default:
+        throw new StoreError(404, "Unknown store operation.");
+    }
+  } catch (error) {
+    return createErrorResponse(request, error);
+  }
+});

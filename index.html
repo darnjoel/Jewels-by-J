@@ -862,7 +862,7 @@
                                 </label>
                                 <div class="track-input-wrapper">
                                     <input type="text" id="trackOrderNumber" required
-                                        placeholder="e.g. JBJ-20261029-001" autocomplete="off" spellcheck="false">
+                                        placeholder="Enter the order ID from your confirmation" autocomplete="off" spellcheck="false">
                                     <button type="button" class="track-input-clear-btn" id="btnClearTrackNum"
                                         title="Clear input" onclick="clearTrackInput()" style="display:none;">
                                         <i class="fa-solid fa-xmark"></i>
@@ -873,34 +873,13 @@
                             <div class="form-group">
                                 <label for="trackOrderContact">
                                     <i class="fa-solid fa-user-check"
-                                        style="color:var(--color-gold); margin-right:4px;"></i> Phone or Email <span
-                                        class="label-optional">(Optional verification)</span>
+                                        style="color:var(--color-gold); margin-right:4px;"></i> Checkout Phone or Email *
                                 </label>
                                 <div class="track-input-wrapper">
-                                    <input type="text" id="trackOrderContact"
-                                        placeholder="e.g. 0593252913 or client@jewelsbyj.com" autocomplete="off"
-                                        spellcheck="false">
+                                        <input type="text" id="trackOrderContact" required
+                                            placeholder="Phone number or email used at checkout" autocomplete="off"
+                                            spellcheck="false">
                                 </div>
-                            </div>
-                        </div>
-
-                        <!-- Sample / Test Orders Bar -->
-                        <div class="track-sample-bar">
-                            <span class="track-sample-title"><i class="fa-solid fa-bolt-lightning"
-                                    style="color:var(--color-gold);"></i> Sample orders:</span>
-                            <div class="track-sample-chips">
-                                <button type="button" class="sample-order-chip"
-                                    onclick="fillDemoOrder('JBJ-20261029-001', 'client@jewelsbyj.com')">
-                                    <span class="chip-status-dot transit"></span>
-                                    <span class="chip-order-code">JBJ-20261029-001</span>
-                                    <span class="chip-status-tag">In Transit</span>
-                                </button>
-                                <button type="button" class="sample-order-chip"
-                                    onclick="fillDemoOrder('JBJ-20261028-084', '0593252913')">
-                                    <span class="chip-status-dot crafting"></span>
-                                    <span class="chip-order-code">JBJ-20261028-084</span>
-                                    <span class="chip-status-tag">Studio Crafting</span>
-                                </button>
                             </div>
                         </div>
 
@@ -923,8 +902,7 @@
                             <i class="fa-solid fa-magnifying-glass-location"></i>
                         </div>
                         <h3>Order Not Located</h3>
-                        <p id="trackEmptyMessage">We couldn't find an order matching the entered tracking ID. Please
-                            verify your order number (e.g. <strong>JBJ-20261029-001</strong>) and contact details.</p>
+                        <p id="trackEmptyMessage">We couldn't find an order matching those details. Please verify the order ID and the phone number or email used at checkout.</p>
                         <div class="track-empty-actions">
                             <button type="button" class="btn btn-outline btn-sm"
                                 onclick="document.getElementById('trackOrderNumber').focus();">
@@ -1361,72 +1339,22 @@
         <section id="section-admin" class="page-section">
             <div class="admin-section">
                 <div class="container">
-                    <!-- Password & PIN Lock Gate (Shown when not authenticated) -->
+                    <!-- Supabase administrator-role gate -->
                     <div class="admin-auth-card" id="adminAuthGate">
                         <div class="admin-lock-icon">
                             <i class="fa-solid fa-shield-halved"></i>
                         </div>
                         <h2 style="font-size:1.4rem; margin-bottom:6px;">Admin Portal</h2>
                         <p style="font-size:0.85rem; color:var(--color-text-muted); margin-bottom:20px;">
-                            Enter your security password or master PIN to access the store management suite.
+                            Sign in with the verified store-owner account, then activate administrator access.
                         </p>
 
                         <form id="adminLoginForm" onsubmit="handleAdminLoginSubmit(event)"
                             style="max-width:340px; margin:0 auto;">
-                            <div class="pin-input-group" style="margin-bottom:12px;">
-                                <input type="password" id="adminPasswordInput" class="customizer-input-field"
-                                    placeholder="Enter password or PIN"
-                                    style="font-size:1.05rem; letter-spacing:0.06em; text-align:center; padding:12px 42px 12px 16px;"
-                                    autocomplete="current-password" required autofocus>
-                                <button type="button" class="pin-field-eye-btn"
-                                    onclick="toggleFieldVisibility('adminPasswordInput', this)"
-                                    title="Show/Hide Password" aria-label="Show/Hide Password">
-                                    <i class="fa-regular fa-eye"></i>
-                                </button>
-                            </div>
-
-                            <!-- Eye Radio Toggle Pill -->
-                            <div class="admin-pin-eye-toggle-wrap">
-                                <label class="admin-eye-radio" for="adminPinEyeRadio"
-                                    title="Show or hide typed characters">
-                                    <input type="checkbox" id="adminPinEyeRadio"
-                                        onchange="toggleAdminPasswordInputEye(this.checked)">
-                                    <span class="eye-radio-pill" id="adminPinEyePill">
-                                        <i class="fa-regular fa-eye" id="adminPinEyeIcon"></i>
-                                        <span id="adminPinEyeLabel">Show Password / PIN</span>
-                                    </span>
-                                </label>
-                            </div>
-
                             <button type="submit" class="btn btn-primary btn-block" style="margin-bottom:16px;">
-                                <i class="fa-solid fa-arrow-right-to-bracket"></i> Unlock Dashboard
+                                <i class="fa-solid fa-shield-halved"></i> Verify Owner Account
                             </button>
                         </form>
-
-                        <!-- Optional Numeric Keypad for PIN users -->
-                        <div style="margin-top:4px;">
-                            <button type="button" id="btnToggleKeypad" onclick="toggleAdminKeypadDisplay()"
-                                style="background:none; border:none; color:var(--color-text-muted); font-size:0.78rem; text-decoration:underline; cursor:pointer;">
-                                <i class="fa-solid fa-calculator" style="margin-right:4px;"></i> Use on-screen numeric
-                                keypad
-                            </button>
-                            <div class="admin-keypad" id="adminKeypadGrid" style="display:none; margin-top:14px;">
-                                <button class="keypad-btn" type="button" onclick="pressAdminKey('1')">1</button>
-                                <button class="keypad-btn" type="button" onclick="pressAdminKey('2')">2</button>
-                                <button class="keypad-btn" type="button" onclick="pressAdminKey('3')">3</button>
-                                <button class="keypad-btn" type="button" onclick="pressAdminKey('4')">4</button>
-                                <button class="keypad-btn" type="button" onclick="pressAdminKey('5')">5</button>
-                                <button class="keypad-btn" type="button" onclick="pressAdminKey('6')">6</button>
-                                <button class="keypad-btn" type="button" onclick="pressAdminKey('7')">7</button>
-                                <button class="keypad-btn" type="button" onclick="pressAdminKey('8')">8</button>
-                                <button class="keypad-btn" type="button" onclick="pressAdminKey('9')">9</button>
-                                <button class="keypad-btn" type="button" onclick="clearAdminKey()"><i
-                                        class="fa-solid fa-arrow-left"></i></button>
-                                <button class="keypad-btn" type="button" onclick="pressAdminKey('0')">0</button>
-                                <button class="keypad-btn" type="button" onclick="submitAdminPIN()"><i
-                                        class="fa-solid fa-check"></i></button>
-                            </div>
-                        </div>
                     </div>
 
                     <!-- Unlocked Admin Dashboard -->
@@ -1553,7 +1481,7 @@
                                 <div style="display:flex; gap:10px; flex-wrap:wrap;">
                                     <button class="btn btn-outline btn-sm" onclick="pullRemoteOrdersFromCloud()"
                                         id="btnPullRemoteOrders"
-                                        title="Fetch and sync orders from Firebase & Google Sheets">
+                                        title="Fetch and sync orders from Supabase & Google Sheets">
                                         <i class="fa-solid fa-cloud-arrow-down"></i> <span
                                             id="btnPullRemoteOrdersText">Pull Cloud Orders</span>
                                     </button>
@@ -1841,23 +1769,13 @@
                                                         style="font-size:0.8rem; font-weight:600; display:block; margin-bottom:4px;">
                                                         <i class="fa-solid fa-bolt"
                                                             style="color:var(--color-gold); margin-right:4px;"></i>
-                                                        Paystack Public Key (Real GHS MoMo &amp; Cards)
-                                                        <span id="paystackKeyStatusBadge"
-                                                            style="font-size:0.7rem;font-weight:600;padding:2px 8px;border-radius:20px;margin-left:6px;background:#fce4e4;color:#c62828;vertical-align:middle;">⚠
-                                                            Not Set</span>
+                                                        Paystack Secure Gateway
+                                                        <span
+                                                            style="font-size:0.7rem;font-weight:600;padding:2px 8px;border-radius:20px;margin-left:6px;background:#fff3cd;color:#856404;vertical-align:middle;">Server setup required</span>
                                                     </label>
-                                                    <input type="text" id="settingPaystackKey"
-                                                        class="customizer-input-field"
-                                                        placeholder="e.g. pk_live_... or pk_test_..."
-                                                        oninput="window._liveCheckPaystackKey(this.value)">
                                                     <span
                                                         style="font-size:0.74rem; color:var(--color-text-muted); display:block; margin-top:4px;">
-                                                        Obtain from your free <a
-                                                            href="https://dashboard.paystack.com/#/settings/developer"
-                                                            target="_blank"
-                                                            style="color:var(--color-gold); text-decoration:underline;">Paystack
-                                                            Dashboard</a>. Supports MTN MoMo, Telecel, AT Money &amp;
-                                                        Bank Cards.
+                                                        The secret key must only be stored as a Supabase Edge Function secret. Never paste a Paystack secret key into this website. See <code>SUPABASE_SETUP.md</code> for deployment steps.
                                                     </span>
                                                 </div>
 
@@ -1908,7 +1826,7 @@
                                             </form>
                                         </div>
 
-                                        <!-- Card: Cloud Database & Google Sheets Sync -->
+                                        <!-- Card: Secure Supabase connection -->
                                         <div
                                             style="background:#fff; border:1px solid var(--color-border); border-radius:var(--radius-lg); padding:24px; box-shadow:var(--shadow-sm); margin-bottom:24px;">
                                             <div
@@ -1918,31 +1836,15 @@
                                                         style="font-size:1.05rem; color:var(--color-black); margin-bottom:2px;">
                                                         <i class="fa-solid fa-cloud"
                                                             style="color:var(--color-gold); margin-right:6px;"></i>
-                                                        Cloud Database &amp; Google Sheets Sync
+                                                        Secure Supabase Orders
                                                     </h4>
-                                                    <p style="font-size:0.78rem; color:var(--color-text-muted);">Enable
-                                                        live cross-device order tracking and Google Sheets backups.</p>
+                                                    <p style="font-size:0.78rem; color:var(--color-text-muted);">
+                                                        Orders are stored in Supabase Postgres through protected Edge Functions.
+                                                    </p>
                                                 </div>
                                                 <span class="badge" id="cloudStatusBadge"
                                                     style="background:#e8f5e9; color:#2e7d32; font-size:0.75rem; padding:4px 8px;">
-                                                    <i class="fa-solid fa-signal"></i> Cloud Active
-                                                </span>
-                                            </div>
-
-                                            <div class="form-group" style="margin-bottom:14px;">
-                                                <label
-                                                    style="font-size:0.8rem; font-weight:600; display:block; margin-bottom:4px;">
-                                                    <i class="fa-brands fa-google"
-                                                        style="color:#ea4335; margin-right:4px;"></i> Google Sheets
-                                                    Webhook / REST Endpoint URL
-                                                </label>
-                                                <input type="url" id="settingCloudSyncUrl"
-                                                    class="customizer-input-field"
-                                                    placeholder="https://script.google.com/macros/s/.../exec">
-                                                <span
-                                                    style="font-size:0.74rem; color:var(--color-text-muted); display:block; margin-top:4px;">
-                                                    Orders automatically append as new rows in your Google Sheet, and
-                                                    customer tracking queries this endpoint.
+                                                    <i class="fa-solid fa-signal"></i> Not Connected
                                                 </span>
                                             </div>
 
@@ -1951,10 +1853,6 @@
                                                     onclick="testCloudConnection()" id="btnTestCloudSync">
                                                     <i class="fa-solid fa-plug"></i> Test Cloud Connection
                                                 </button>
-                                                <button type="button" class="btn btn-outline btn-sm"
-                                                    onclick="openGoogleSheetsTemplateModal()">
-                                                    <i class="fa-solid fa-file-code"></i> View Google Apps Script Code
-                                                </button>
                                             </div>
 
                                             <div
@@ -1962,14 +1860,13 @@
                                                 <strong
                                                     style="color:var(--color-black); display:block; margin-bottom:2px;"><i
                                                         class="fa-solid fa-bolt" style="color:var(--color-gold);"></i>
-                                                    Dual-Layer Cloud Redundancy:</strong>
-                                                Orders sync to <strong>Firebase Firestore</strong> for real-time live
-                                                customer status animations, plus your optional <strong>Google
-                                                    Sheet</strong> for store accounting and dispatch rider printouts.
+                                                    Protected database access:</strong>
+                                                Customer orders are not readable or writable directly from the browser.
+                                                Row Level Security denies browser database access; Edge Functions perform validated operations.
                                             </div>
                                         </div>
 
-                                        <!-- Card: Security & Change Admin Password / PIN -->
+                                        <!-- Supabase Authentication controls the owner password -->
                                         <div
                                             style="background:#fff; border:1px solid var(--color-border); border-radius:var(--radius-lg); padding:24px; box-shadow:var(--shadow-sm);">
                                             <div
@@ -1979,85 +1876,20 @@
                                                         style="font-size:1.05rem; color:var(--color-black); margin-bottom:2px;">
                                                         <i class="fa-solid fa-key"
                                                             style="color:var(--color-gold); margin-right:6px;"></i>
-                                                        Admin Access Password &amp; PIN
-                                                    </h4>
-                                                    <p style="font-size:0.78rem; color:var(--color-text-muted);">Change
-                                                        your master password or PIN used to unlock the dashboard.</p>
+                                                            Store-owner password
+                                                        </h4>
+                                                        <p style="font-size:0.78rem; color:var(--color-text-muted);">
+                                                            Passwords are managed by Supabase Authentication, never stored in browser settings.
+                                                        </p>
+                                                    </div>
+                                                    <span class="badge badge-gold"
+                                                        style="font-size:0.75rem; padding:4px 8px;">Supabase Auth</span>
                                                 </div>
-                                                <span class="badge badge-gold"
-                                                    style="font-size:0.75rem; padding:4px 8px;">Master Key</span>
+                                                <button type="button" class="btn btn-outline btn-sm"
+                                                    onclick="sendCurrentUserPasswordReset()">
+                                                    <i class="fa-solid fa-envelope"></i> Send password reset email
+                                                </button>
                                             </div>
-
-                                            <form id="adminChangePinForm" onsubmit="handleAdminChangePIN(event)">
-                                                <div class="form-group" style="margin-bottom:14px;">
-                                                    <label
-                                                        style="font-size:0.8rem; font-weight:600; display:block; margin-bottom:4px;">Current
-                                                        Password / PIN *</label>
-                                                    <div class="pin-input-group">
-                                                        <input type="password" id="admCurrentPin"
-                                                            class="customizer-input-field"
-                                                            placeholder="Enter current password or PIN" required>
-                                                        <button type="button" class="pin-field-eye-btn"
-                                                            onclick="toggleFieldVisibility('admCurrentPin', this)"
-                                                            title="Show/Hide Password"
-                                                            aria-label="Show/Hide Current Password">
-                                                            <i class="fa-regular fa-eye"></i>
-                                                        </button>
-                                                    </div>
-                                                </div>
-
-                                                <div class="form-grid-2"
-                                                    style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">
-                                                    <div class="form-group">
-                                                        <label
-                                                            style="font-size:0.8rem; font-weight:600; display:block; margin-bottom:4px;">New
-                                                            Password / PIN *</label>
-                                                        <div class="pin-input-group">
-                                                            <input type="password" id="admNewPin"
-                                                                class="customizer-input-field"
-                                                                placeholder="New password or PIN" required
-                                                                minlength="3">
-                                                            <button type="button" class="pin-field-eye-btn"
-                                                                onclick="toggleFieldVisibility('admNewPin', this)"
-                                                                title="Show/Hide Password"
-                                                                aria-label="Show/Hide New Password">
-                                                                <i class="fa-regular fa-eye"></i>
-                                                            </button>
-                                                        </div>
-                                                    </div>
-                                                    <div class="form-group">
-                                                        <label
-                                                            style="font-size:0.8rem; font-weight:600; display:block; margin-bottom:4px;">Confirm
-                                                            New Password / PIN *</label>
-                                                        <div class="pin-input-group">
-                                                            <input type="password" id="admConfirmPin"
-                                                                class="customizer-input-field"
-                                                                placeholder="Confirm password or PIN" required
-                                                                minlength="3">
-                                                            <button type="button" class="pin-field-eye-btn"
-                                                                onclick="toggleFieldVisibility('admConfirmPin', this)"
-                                                                title="Show/Hide Password"
-                                                                aria-label="Show/Hide Confirm Password">
-                                                                <i class="fa-regular fa-eye"></i>
-                                                            </button>
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                                <div
-                                                    style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                                                    <span style="font-size:0.74rem; color:var(--color-text-muted);">
-                                                        <i class="fa-solid fa-shield-halved"
-                                                            style="color:var(--color-success); margin-right:4px;"></i>
-                                                        Accepts letters, numbers, or symbols.
-                                                    </span>
-                                                    <button type="submit" class="btn btn-outline btn-sm"
-                                                        style="border-color:var(--color-gold); color:var(--color-black);">
-                                                        <i class="fa-solid fa-lock"></i> Update Access Key
-                                                    </button>
-                                                </div>
-                                            </form>
-                                        </div>
                                     </div>
 
                                     <!-- Column 2: Theme, Font Size & Preferences -->
@@ -2813,9 +2645,9 @@
                             </div>
                         </div>
                         <div class="auth-input-group">
-                            <label for="loginPassword">Password or PIN</label>
+                            <label for="loginPassword">Password</label>
                             <div class="auth-input-wrap" id="loginPasswordWrap">
-                                <input type="password" id="loginPassword" required placeholder="Enter your password or PIN"
+                                <input type="password" id="loginPassword" required placeholder="Enter your password"
                                     autocomplete="current-password">
                                 <button type="button" class="password-toggle-btn"
                                     aria-label="Toggle password visibility"
@@ -2834,7 +2666,7 @@
                             Log In
                         </button>
                         <div class="auth-security-badge" style="display:none;" aria-hidden="true">
-                            <i class="fa-solid fa-shield-halved"></i> Secured with Firebase Database Vault
+                            <i class="fa-solid fa-shield-halved"></i> Secured with Supabase Database
                         </div>
                         <p class="auth-footer-prompt">
                             Don't have an account? <a class="auth-switch-link" onclick="switchAuthTab('signup')">Sign
@@ -2891,12 +2723,39 @@
                             Create Account
                         </button>
                         <div class="auth-security-badge" style="display:none;" aria-hidden="true">
-                            <i class="fa-solid fa-shield-halved"></i> Encrypted &amp; Secured with Firebase Vault
+                            <i class="fa-solid fa-shield-halved"></i> Encrypted &amp; Secured with Supabase
                         </div>
                         <p class="auth-footer-prompt">
                             Already have an account? <a class="auth-switch-link" onclick="switchAuthTab('login')">Log
                                 In</a>
                         </p>
+                    </form>
+                </div>
+
+                <div class="auth-panel" id="panelPasswordRecovery">
+                    <div class="auth-header-copy">
+                        <h3>Choose a New Password</h3>
+                        <p>Set a new password for your Jewels by J account.</p>
+                    </div>
+                    <div id="passwordRecoveryFeedbackBox" class="auth-feedback-box" style="display:none;" role="alert"></div>
+                    <form id="passwordRecoveryForm" novalidate>
+                        <div class="auth-input-group">
+                            <label for="recoveryPassword">New Password</label>
+                            <div class="auth-input-wrap">
+                                <input type="password" id="recoveryPassword" required minlength="6"
+                                    autocomplete="new-password" placeholder="At least 6 characters">
+                            </div>
+                        </div>
+                        <div class="auth-input-group">
+                            <label for="recoveryPasswordConfirm">Confirm New Password</label>
+                            <div class="auth-input-wrap">
+                                <input type="password" id="recoveryPasswordConfirm" required minlength="6"
+                                    autocomplete="new-password" placeholder="Enter the new password again">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn auth-submit-btn" id="recoveryPasswordSubmitBtn">
+                            Update Password
+                        </button>
                     </form>
                 </div>
 
@@ -3986,13 +3845,8 @@
         <i class="fa-brands fa-whatsapp"></i>
     </a>
 
-    <!-- Firebase Security & Database SDKs (v10 compat) -->
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-
-    <!-- Paystack Inline Popup SDK (Real Ghana MoMo & Card Payments) -->
-    <script src="https://js.paystack.co/v1/inline.js"></script>
+    <!-- Supabase Auth and Edge Functions client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <!-- EmailJS SDK (Automated Customer Inquiries & Order Dispatch to mensahjerrilyn@gmail.com) -->
     <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
