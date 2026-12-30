@@ -20,7 +20,9 @@ import {
 import { initializeCheckout, verifyCheckout } from "../_shared/payments.ts";
 
 function normalizedPhone(value: unknown) {
-  return typeof value === "string" ? value.replace(/\D/g, "") : "";
+  const digits = typeof value === "string" ? value.replace(/\D/g, "") : "";
+  // Treat +233 24..., 00233 24... and 024... as the same Ghana number
+  return digits.replace(/^(?:00)?2330?(?=\d{9}$)/, "0");
 }
 
 function publicOrder(order: Record<string, unknown>) {
@@ -157,6 +159,28 @@ async function createManualOrder(data: Record<string, unknown>) {
       `Dispatches to ${checkout.customer.address} (delivery time to be confirmed)`,
     notes: checkout.customer.notes || "None",
   };
+
+  // One Mobile Money transaction can only pay for one order
+  if (!isDelivery) {
+    const { data: used, error } = await adminDb
+      .from("orders")
+      .select("id")
+      .ilike(
+        "order_data->>paymentRef",
+        String(data.paymentReference).replace(/_/g, "\\_"),
+      )
+      .limit(1);
+    if (error) {
+      console.error("Could not check the transaction ID:", error.message);
+      throw new StoreError(503, "Your order could not be saved. Try again.");
+    }
+    if (used?.length) {
+      throw new StoreError(
+        409,
+        "This transaction ID is already on an order. Contact the store.",
+      );
+    }
+  }
 
   await saveOrder(order);
   return order;
