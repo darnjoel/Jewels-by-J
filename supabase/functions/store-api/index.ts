@@ -1,11 +1,11 @@
 import {
-  ADMIN_EMAIL,
   adminDb,
   consumeRateLimit,
   corsHeaders,
   createErrorResponse,
   createOrderId,
   getOrderData,
+  getStoreAdminByEmail,
   jsonResponse,
   ORDER_STATUSES,
   requireAdmin,
@@ -270,25 +270,75 @@ async function updateAdminOrderStatus(data: Record<string, unknown>) {
   return publicOrder(order);
 }
 
+async function getAdminSession(request: Request) {
+  const user = await requireUser(request);
+  if (!user.email || !user.email_confirmed_at) {
+    return { isAdmin: false, isOwner: false, role: null, fullName: null };
+  }
+  const adminRecord = await getStoreAdminByEmail(user.email);
+  if (!adminRecord) {
+    return { isAdmin: false, isOwner: false, role: null, fullName: null };
+  }
+
+  // Keep store_admins.user_id linked to the authenticated account.
+  if (adminRecord.user_id !== user.id) {
+    await adminDb
+      .from("store_admins")
+      .update({ user_id: user.id, updated_at: new Date().toISOString() })
+      .eq("email", adminRecord.email);
+  }
+
+  return {
+    isAdmin: user.app_metadata?.admin === true,
+    isOwner: adminRecord.role === "owner",
+    isRegisteredAdmin: true,
+    role: adminRecord.role,
+    fullName: adminRecord.full_name,
+  };
+}
+
 async function bootstrapStoreAdmin(request: Request) {
   const user = await requireUser(request);
-  if (user.email?.toLowerCase() !== ADMIN_EMAIL || !user.email_confirmed_at) {
+  if (!user.email || !user.email_confirmed_at) {
     throw new StoreError(
       403,
-      "Sign in with the verified store-owner account to activate administrator access.",
+      "Sign in with a verified store administrator account to activate access.",
     );
   }
+  const adminRecord = await getStoreAdminByEmail(user.email);
+  if (!adminRecord) {
+    throw new StoreError(
+      403,
+      "This account is not listed as a store administrator in the database.",
+    );
+  }
+  const { error: linkError } = await adminDb
+    .from("store_admins")
+    .update({ user_id: user.id, updated_at: new Date().toISOString() })
+    .eq("email", adminRecord.email);
+  if (linkError) {
+    console.error("Could not link store admin user_id:", linkError.message);
+  }
   const { error } = await adminDb.auth.admin.updateUserById(user.id, {
-    app_metadata: { ...user.app_metadata, admin: true },
+    app_metadata: {
+      ...user.app_metadata,
+      admin: true,
+      admin_role: adminRecord.role,
+    },
   });
   if (error) {
     console.error(
-      "Could not enable the store-owner admin role:",
+      "Could not enable the store administrator role:",
       error.message,
     );
     throw new StoreError(503, "Administrator access could not be activated.");
   }
-  return { status: "admin-enabled", refreshSession: true };
+  return {
+    status: "admin-enabled",
+    role: adminRecord.role,
+    fullName: adminRecord.full_name,
+    refreshSession: true,
+  };
 }
 
 Deno.serve(async (request) => {
@@ -350,6 +400,10 @@ Deno.serve(async (request) => {
         await requireAdmin(request);
         return jsonResponse(request, {
           data: await updateAdminOrderStatus(body),
+        });
+      case "getAdminSession":
+        return jsonResponse(request, {
+          data: await getAdminSession(request),
         });
       case "bootstrapStoreAdmin":
         return jsonResponse(request, {

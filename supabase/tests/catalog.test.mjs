@@ -114,3 +114,40 @@ test("browser SDK is Supabase-only and database migration denies direct order ac
   );
   assert.match(migration, /grant all on table public\.orders to service_role/i);
 });
+
+test("store administrators are enforced in Postgres and never trusted from browser storage", () => {
+  const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+  const adminMigration = fs.readFileSync(
+    path.join(
+      root,
+      "supabase",
+      "migrations",
+      "20261230000000_store_admins.sql",
+    ),
+    "utf8",
+  );
+  const backend = fs.readFileSync(
+    path.join(root, "supabase", "functions", "_shared", "backend.ts"),
+    "utf8",
+  );
+
+  assert.match(
+    adminMigration,
+    /create table if not exists public\.store_admins/i,
+  );
+  assert.match(
+    adminMigration,
+    /'mensahjerrilyn@gmail\.com',\s*'Jerrilyn Mensah',\s*'owner',\s*true/i,
+  );
+  assert.match(
+    adminMigration,
+    /alter table public\.store_admins enable row level security/i,
+  );
+  assert.match(
+    adminMigration,
+    /revoke all on table public\.store_admins from anon, authenticated/i,
+  );
+  assert.match(backend, /\.from\("store_admins"\)/i);
+  assert.doesNotMatch(app, /OWNER_EMAIL\s*=/);
+  assert.doesNotMatch(app, /localStorage\.setItem\("j_user"/);
+});

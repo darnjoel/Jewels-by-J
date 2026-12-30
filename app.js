@@ -494,6 +494,7 @@ let adminInboxSearchQuery = "";
 let currentViewingMessageId = null;
 
 localStorage.removeItem("j_users_db");
+localStorage.removeItem("j_user");
 
 let supabaseClient = null;
 let isSupabaseReady = false;
@@ -535,14 +536,13 @@ function resumePendingCheckout() {
     }, 800);
 }
 
-const OWNER_EMAIL = "mensahjerrilyn@gmail.com";
-
+// Admin and owner status are verified strictly from the Supabase database (public.store_admins).
 function isAdminUser() {
-    return !!currentUser?.isAdmin;
+    return currentUser?.isAdmin === true;
 }
 
 function isOwnerAccount() {
-    return currentUser?.email?.toLowerCase() === OWNER_EMAIL && currentUser?.emailVerified === true;
+    return currentUser?.isRegisteredAdmin === true || currentUser?.isOwner === true;
 }
 
 function getPasswordResetRedirectUrl() {
@@ -2642,8 +2642,39 @@ function deleteAdminReview(reviewId) {
 // ═══════════════════════════════════════════════════════════════════════════
 // SUPABASE AUTHENTICATION & ORDER SERVICE
 // ═══════════════════════════════════════════════════════════════════════════
-function applySupabaseUser(user) {
+let adminSessionRequestId = 0;
+
+async function refreshAdminStatusFromDatabase(userId) {
+    const requestId = ++adminSessionRequestId;
+    if (!userId || !isSupabaseReady || !supabaseClient) return;
+
+    try {
+        const { data } = await callStoreApi("getAdminSession");
+        if (requestId !== adminSessionRequestId || !currentUser || currentUser.uid !== userId) {
+            return;
+        }
+        currentUser.isAdmin = data?.isAdmin === true;
+        currentUser.isOwner = data?.isOwner === true;
+        currentUser.isRegisteredAdmin = data?.isRegisteredAdmin === true;
+        currentUser.adminRole = data?.role || null;
+        if (data?.fullName) {
+            currentUser.name = data.fullName;
+        }
+        updateAuthUI();
+        if (currentUser.isAdmin) {
+            unlockAdminDashboard(false);
+            setTimeout(() => pullRemoteOrdersFromCloud(), 0);
+        } else {
+            lockAdminDashboard(false);
+        }
+    } catch (error) {
+        console.warn("Could not verify administrator status from database:", error);
+    }
+}
+
+function applySupabaseUser(user, { checkAdmin = true } = {}) {
     if (!user) {
+        adminSessionRequestId++;
         currentUser = null;
         localStorage.removeItem("j_user");
         // Don't leave one customer's checkout details for the next person
@@ -2658,24 +2689,22 @@ function applySupabaseUser(user) {
     }
 
     const metadata = user.user_metadata || {};
-    const savedProfile = JSON.parse(localStorage.getItem("j_user") || "null");
-    const isAdmin = user.app_metadata?.admin === true;
+    localStorage.removeItem("j_user");
     currentUser = {
         uid: user.id,
-        name: metadata.name || metadata.full_name ||
-            (savedProfile?.uid === user.id ? savedProfile.name : "") || user.email || "",
+        name: metadata.name || metadata.full_name || user.email || "",
         email: user.email || "",
-        phone: metadata.phone || (savedProfile?.uid === user.id ? savedProfile.phone : "") || "",
+        phone: metadata.phone || "",
         emailVerified: Boolean(user.email_confirmed_at),
-        isAdmin,
+        isAdmin: false,
+        isOwner: false,
+        isRegisteredAdmin: false,
+        adminRole: null,
     };
-    localStorage.setItem("j_user", JSON.stringify(currentUser));
     updateAuthUI();
-    if (isAdmin) {
-        unlockAdminDashboard(false);
-        setTimeout(() => pullRemoteOrdersFromCloud(), 0);
-    } else {
-        lockAdminDashboard(false);
+    lockAdminDashboard(false);
+    if (checkAdmin) {
+        refreshAdminStatusFromDatabase(user.id);
     }
     resumePendingCheckout();
 }
@@ -2833,14 +2862,6 @@ function initAuthSystem() {
             const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
             if (error) throw error;
             if (!data.user) throw new Error("Supabase did not return a signed-in account.");
-            if (
-                email === "mensahjerrilyn@gmail.com" &&
-                !data.user.email_confirmed_at
-            ) {
-                await supabaseClient.auth.signOut();
-                showAuthFeedback("loginFeedbackBox", "error", "Verify your email", "Verify the store-owner email before activating administrator access.");
-                return;
-            }
 
             if (rememberMe?.checked) localStorage.setItem("j_remember_email", email);
             else localStorage.removeItem("j_remember_email");
@@ -5333,10 +5354,13 @@ async function handleAdminLoginSubmit(event) {
         if (data.user?.app_metadata?.admin !== true) {
             throw new Error("Supabase did not apply the administrator role.");
         }
-        applySupabaseUser(data.user);
+        applySupabaseUser(data.user, { checkAdmin: false });
+        await refreshAdminStatusFromDatabase(data.user.id);
         updateAuthUI();
-        unlockAdminDashboard(true);
-        pullRemoteOrdersFromCloud();
+        if (isAdminUser()) {
+            unlockAdminDashboard(true);
+            pullRemoteOrdersFromCloud();
+        }
     } catch (error) {
         console.error("Could not activate store administrator access:", error);
         showToast("Administrator setup failed", error?.message || "Verify the store-owner email and confirm the Supabase project is configured.");
@@ -6417,6 +6441,7 @@ function getAllSubscribers() {
     // 2. Load registered accounts from user database
     try {
         localStorage.removeItem("j_users_db");
+localStorage.removeItem("j_user");
     } catch (_) {}
 
     // 4. Fallback: Include store owner for preview only if audience is completely empty

@@ -17,7 +17,6 @@ const authClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 
-export const ADMIN_EMAIL = "mensahjerrilyn@gmail.com";
 export const ORDER_STATUSES: Record<string, string> = Object.freeze({
   payment_pending: "Awaiting Paystack payment",
   placed: "Order Placed (Pay on Delivery)",
@@ -82,12 +81,44 @@ export async function requireUser(request: Request) {
   return data.user;
 }
 
+export interface StoreAdminRecord {
+  email: string;
+  full_name: string;
+  role: "owner" | "admin";
+  user_id: string | null;
+  is_active: boolean;
+}
+
+export async function getStoreAdminByEmail(
+  email: string | null | undefined,
+): Promise<StoreAdminRecord | null> {
+  const normalized = email?.trim().toLowerCase() ?? "";
+  if (!normalized) return null;
+
+  const { data, error } = await adminDb
+    .from("store_admins")
+    .select("email, full_name, role, user_id, is_active")
+    .eq("email", normalized)
+    .eq("is_active", true)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Could not verify store administrator in database:", error.message);
+    throw new StoreError(503, "Administrator verification is temporarily unavailable.");
+  }
+  return (data as StoreAdminRecord | null) ?? null;
+}
+
 export async function requireAdmin(request: Request) {
   const user = await requireUser(request);
-  if (user.app_metadata?.admin !== true) {
+  if (!user.email || !user.email_confirmed_at) {
     throw new StoreError(403, "Administrator access is required.");
   }
-  return user;
+  const adminRecord = await getStoreAdminByEmail(user.email);
+  if (!adminRecord) {
+    throw new StoreError(403, "Administrator access is required.");
+  }
+  return { user, admin: adminRecord };
 }
 
 export async function consumeRateLimit(
