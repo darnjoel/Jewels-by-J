@@ -1,0 +1,7 @@
+{
+    "python-envs.defaultEnvManager": "ms-python.python:system",
+    "deno.enable": true,
+    "deno.enablePaths": [
+        "Jewels-by-J/supabase/functions"
+    ]
+}

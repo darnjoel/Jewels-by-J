@@ -506,6 +506,35 @@ let cart = JSON.parse(localStorage.getItem("j_cart") || "[]");
 let wishlist = JSON.parse(localStorage.getItem("j_wishlist") || "[]");
 let currentUser = null;
 
+// ── Account requirement for purchases ──
+const PENDING_CHECKOUT_KEY = "j_pending_checkout";
+let resumingCheckout = false;
+
+// Returns true if signed in. Otherwise opens Sign Up and, if asked, remembers to reopen checkout.
+function requireAccount(resumeCheckout = false) {
+    if (currentUser?.email) return true;
+    if (resumeCheckout) localStorage.setItem(PENDING_CHECKOUT_KEY, String(Date.now()));
+    closeCartDrawer();
+    showToast("Account Required", "Create an account or log in to place an order. Your receipt will go to your account email.");
+    openAuthModal("signup");
+    return false;
+}
+
+function resumePendingCheckout() {
+    const startedAt = Number(localStorage.getItem(PENDING_CHECKOUT_KEY));
+    if (!startedAt || !currentUser) return;
+    localStorage.removeItem(PENDING_CHECKOUT_KEY);
+    // Ignore old attempts (older than 24 hours)
+    if (Date.now() - startedAt > 24 * 60 * 60 * 1000 || !cart.length) return;
+    resumingCheckout = true;
+    // Wait for the login/sign-up modal to finish closing
+    setTimeout(() => {
+        resumingCheckout = false;
+        closeAuthModal();
+        openCheckoutModal();
+    }, 800);
+}
+
 function isAdminUser() {
     return !!currentUser?.isAdmin;
 }
@@ -1360,8 +1389,10 @@ function initQuickViewModal() {
     if (modalWaBtn) {
         modalWaBtn.addEventListener("click", () => {
             if (quickViewProduct) {
+                const inStock = quickViewProduct.status !== "unavailable" && quickViewProduct.inStock !== false;
+                if (inStock && !requireAccount()) { closeQuickView(); return; }
                 const optText = quickViewSelectedOption ? ` (Option/Length: ${quickViewSelectedOption})` : "";
-                const msg = `Hi Jewels by J, I would like to order "${quickViewProduct.title}"${optText} (Qty: ${quickViewQuantity}) priced at ${SITE_CONFIG.currency} ${(quickViewProduct.price * quickViewQuantity).toFixed(2)}.`;
+                const msg = `Hi Jewels by J, I would like to order "${quickViewProduct.title}"${optText} (Qty: ${quickViewQuantity}) priced at ${SITE_CONFIG.currency} ${(quickViewProduct.price * quickViewQuantity).toFixed(2)}.${currentUser ? ` My account email: ${currentUser.email}` : ""}`;
                 window.open(`https://wa.me/${SITE_CONFIG.whatsappNumber}?text=${encodeURIComponent(msg)}`, "_blank");
             }
         });
@@ -1467,7 +1498,11 @@ function initCartDrawer() {
     if (closeBtn) closeBtn.addEventListener("click", closeCartDrawer);
     if (backdrop) backdrop.addEventListener("click", closeCartDrawer);
 
-    if (checkoutBtn) checkoutBtn.addEventListener("click", checkoutWhatsApp);
+    if (checkoutBtn) checkoutBtn.addEventListener("click", () => {
+        // Secure checkout sends an email receipt; WhatsApp is only a fallback if the modal is missing
+        if (document.getElementById("checkoutModalBackdrop")) openCheckoutModal();
+        else checkoutWhatsApp();
+    });
     if (clearBtn) clearBtn.addEventListener("click", clearCart);
 }
 
@@ -1646,6 +1681,7 @@ function renderCart() {
 // ── WhatsApp Direct Order ──
 function checkoutWhatsApp() {
     if (cart.length === 0) return;
+    if (!requireAccount()) return;
 
     let subtotal = 0;
     let message = `*NEW ORDER — ${SITE_CONFIG.brandName.toUpperCase()}*\n`;
@@ -1676,8 +1712,9 @@ function orderItemDirectWhatsApp(productId) {
     const p = PRODUCTS.find(item => item.id === productId);
     if (!p) return;
     const isAvail = (p.status !== "unavailable" && p.inStock !== false);
+    if (isAvail && !requireAccount()) return;
     const msg = isAvail
-        ? `Hi Jewels by J! I would like to order "${p.title}" priced at ${SITE_CONFIG.currency} ${p.price.toFixed(2)}. Please confirm availability and delivery details.`
+        ? `Hi Jewels by J! I would like to order "${p.title}" priced at ${SITE_CONFIG.currency} ${p.price.toFixed(2)}. Please confirm availability and delivery details.${currentUser ? ` My account email: ${currentUser.email}` : ""}`
         : `Hi Jewels by J! I saw "${p.title}" on your website which is marked as currently unavailable. Is it possible to have one custom-crafted for me on special request?`;
     window.open(`https://wa.me/${SITE_CONFIG.whatsappNumber}?text=${encodeURIComponent(msg)}`, "_blank");
 }
@@ -2585,6 +2622,12 @@ function applySupabaseUser(user) {
     if (!user) {
         currentUser = null;
         localStorage.removeItem("j_user");
+        // Don't leave one customer's checkout details for the next person
+        ["chkCustName", "chkCustPhone", "chkCustEmail", "chkDeliveryAddress", "chkCustomNotes"].forEach(id => {
+            const field = document.getElementById(id);
+            if (field) field.value = "";
+        });
+        checkoutState.customerInfo = null;
         lockAdminDashboard(false);
         updateAuthUI();
         return;
@@ -2610,6 +2653,7 @@ function applySupabaseUser(user) {
     } else {
         lockAdminDashboard(false);
     }
+    resumePendingCheckout();
 }
 
 function initSupabase() {
@@ -2818,7 +2862,7 @@ function initAuthSystem() {
             );
             setTimeout(() => {
                 closeAuthModal();
-                if (data.session) openWelcomeJoinModal(email);
+                if (data.session && !resumingCheckout) openWelcomeJoinModal(email);
                 signupForm.reset();
             }, 600);
         } catch (error) {
@@ -3342,6 +3386,7 @@ function updateCustomizerPreview() {
 }
 
 function submitCustomizationViaWhatsApp() {
+    if (!requireAccount()) return;
     let msg = `*CUSTOM JEWELRY INQUIRY — ${SITE_CONFIG.brandName.toUpperCase()}*\n`;
     msg += `─────────────────────────\n`;
     msg += `Hello Jerrilyn, I designed a custom handcrafted piece on your website and would love to place an order:\n\n`;
@@ -3353,6 +3398,7 @@ function submitCustomizationViaWhatsApp() {
     msg += `• *Accent Charm:* ${customDesign.charmName} ${customDesign.charmEmoji}\n`;
     msg += `• *Estimated Price:* ${SITE_CONFIG.currency} ${customDesign.calculatedPrice.toFixed(2)}\n\n`;
     msg += `Please confirm availability and crafting schedule. Thank you!`;
+    msg += `\nMy account email: ${currentUser.email}`;
 
     const encoded = encodeURIComponent(msg);
     window.open(`https://wa.me/${storeSettings.whatsappNumber || SITE_CONFIG.whatsappNumber}?text=${encoded}`, "_blank");
@@ -3444,6 +3490,9 @@ function openCheckoutModal() {
     const backdrop = document.getElementById("checkoutModalBackdrop");
     if (!backdrop) return;
 
+    if (!requireAccount(true)) return;
+    closeCartDrawer();
+
     // Reset checkout step to 1
     checkoutState.step = 1;
     showCheckoutPane(1);
@@ -3455,7 +3504,11 @@ function openCheckoutModal() {
         const emailField = document.getElementById("chkCustEmail");
         if (nameField && !nameField.value) nameField.value = currentUser.name || "";
         if (phoneField && !phoneField.value) phoneField.value = currentUser.phone || "";
-        if (emailField && !emailField.value) emailField.value = currentUser.email || "";
+        if (emailField) {
+            // Receipt email is always the account email
+            emailField.value = currentUser.email;
+            emailField.readOnly = true;
+        }
     }
 
     // Calculate initial totals
@@ -3565,10 +3618,11 @@ function updateCheckoutDeliveryFee(regionKey) {
 
 function proceedToCheckoutPayment(event) {
     if (event) event.preventDefault();
+    if (!requireAccount(true)) { closeCheckoutModal(); return; }
 
     const name = document.getElementById("chkCustName")?.value.trim();
     const phone = document.getElementById("chkCustPhone")?.value.trim();
-    const email = document.getElementById("chkCustEmail")?.value.trim();
+    const email = currentUser.email; // never taken from the form
     const address = document.getElementById("chkDeliveryAddress")?.value.trim();
     const notes = document.getElementById("chkCustomNotes")?.value.trim();
 
@@ -3787,10 +3841,13 @@ function updateCartFromServerQuote(items) {
 }
 
 function processPaystackPayment() {
+    // Checking an existing payment is always allowed
     if (checkoutState.pendingPaymentReference) {
         checkPendingPaystackPayment(checkoutState.pendingPaymentReference);
         return;
     }
+    if (!requireAccount(true)) { closeCheckoutModal(); return; }
+    if (checkoutState.customerInfo) checkoutState.customerInfo.email = currentUser.email;
 
     const customer = checkoutState.customerInfo;
     if (!customer || !customer.name || !customer.phone || !customer.email || !customer.address) {
@@ -3955,6 +4012,10 @@ function completeVerifiedPaystackOrder(verified, reference, context) {
 
 async function handlePaystackReturn(reference) {
     const context = readPaystackCheckoutContext();
+    if (supabaseClient) {
+        const { data: sessionData } = await supabaseClient.auth.getSession();
+        if (sessionData?.session?.user) applySupabaseUser(sessionData.session.user);
+    }
     try {
         const { data } = await callStoreApi("verifyPaystackCheckout", { reference });
         if (data.status === "paid") {
@@ -3993,6 +4054,7 @@ async function handlePaystackReturn(reference) {
 
 // ── Direct MoMo Merchant Transfer (Till / Business Phone) ──
 function processDirectMoMoPayment() {
+    if (!requireAccount(true)) { closeCheckoutModal(); return; }
     const senderPhone = document.getElementById("chkDirectSenderPhone")?.value.trim();
     const senderName = document.getElementById("chkDirectSenderName")?.value.trim() || checkoutState.customerInfo?.name || "Valued Customer";
     const txId = document.getElementById("chkDirectTxId")?.value.trim();
@@ -4029,6 +4091,7 @@ function processDirectMoMoPayment() {
 
 // ── Pay on Delivery (Greater Accra Metro Only) ──
 function processPayOnDelivery() {
+    if (!requireAccount(true)) { closeCheckoutModal(); return; }
     const isAccra = ["accra-std", "accra-exp", "tema"].includes(checkoutState.deliveryRegion);
     if (!isAccra) {
         showToast("Accra Only", "Pay on Delivery is available exclusively for deliveries within Greater Accra.");
@@ -4048,6 +4111,9 @@ async function finalizeOrderPlacement(paymentMethodName, paymentRef) {
         address: "Accra, Ghana",
         notes: ""
     };
+
+    if (!requireAccount(true)) { closeCheckoutModal(); return; }
+    cust.email = currentUser.email;
 
     let newOrder;
     try {
@@ -4138,6 +4204,43 @@ function playOrderNotificationSound() {
 }
 
 // ── Email Notification Dispatch (Feature #6) ──
+// Receipt goes to the signed-in account's email only
+function sendCustomerReceipt(order, itemsText) {
+    const receiptEmail = currentUser?.email || order.customerEmail;
+    if (!receiptEmail) return;
+    const total = `GH₵ ${Number(order.total).toFixed(2)}`;
+    const paid = order.paymentStatus === "paid";
+    const subject = `Your Jewels by J receipt: Order #${order.id}`;
+    const message = `Hi ${order.customerName},\n\n` +
+        `Thank you for your order with Jewels by J.\n\n` +
+        `Order: #${order.id}\nDate: ${order.date}\n\n${itemsText}\n\n` +
+        `${paid ? "Total paid" : "Order total"}: ${total}\n` +
+        `Payment method: ${order.paymentMethod}\n` +
+        (paid ? "" : "Payment has not yet been confirmed.\n") +
+        `Delivery to: ${order.address}\n` +
+        `Delivery is arranged separately by phone or text.\n\n` +
+        `Questions? WhatsApp us on ${SITE_CONFIG.phone}.`;
+
+    sendStoreEmail(subject, {
+        to_email: receiptEmail,
+        to_name: order.customerName,
+        name: order.customerName,
+        email: receiptEmail,
+        reply_to: getAdminEmail(),
+        subject,
+        order_id: order.id,
+        order_date: order.date,
+        items: itemsText,
+        grand_total: total,
+        delivery_address: order.address,
+        payment_method: order.paymentMethod,
+        payment_ref: order.paymentRef,
+        message
+    }).then(result => {
+        if (!result.ok) showToast("Receipt Delayed", "Your order is saved, but the receipt email could not be sent. Please contact us.");
+    });
+}
+
 function sendEmailOrderNotification(order) {
     // Record order in in-app customer inbox (local to this device)
     try {
@@ -4169,7 +4272,7 @@ function sendEmailOrderNotification(order) {
     sendStoreEmail(
         `💎 NEW ORDER #${order.id} — ${order.customerName} (GH₵ ${Number(order.total).toFixed(2)})`,
         {
-            to_email: targetEmail,
+            to_email: getAdminEmail(),
             name: order.customerName,
             email: order.customerEmail, // Reply-To
             order_id: order.id,
@@ -4183,15 +4286,14 @@ function sendEmailOrderNotification(order) {
             payment_method: order.paymentMethod,
             payment_ref: order.paymentRef,
             notes: order.notes
-        },
-        {
-            _autoresponse: `Hi ${order.customerName}, thank you for your order #${order.id} with Jewels by J! Total: GH₵ ${Number(order.total).toFixed(2)}. We'll update you as your piece is crafted and dispatched. Questions? WhatsApp us on ${SITE_CONFIG.phone}.`
         }
     ).then(result => {
         if (!result.ok) {
             showToast("Email Notice", "Order saved. Admin email may be delayed. Use the WhatsApp button to confirm your order.");
         }
     });
+
+    sendCustomerReceipt(order, itemsText);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

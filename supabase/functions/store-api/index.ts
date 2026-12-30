@@ -70,6 +70,25 @@ function publicOrder(order: Record<string, unknown>) {
   };
 }
 
+// Orders require a signed-in account. The account email replaces whatever
+// the browser sent, so receipts and tracking always use it.
+async function withAccountEmail(
+  request: Request,
+  body: Record<string, unknown>,
+) {
+  const user = await requireUser(request);
+  if (!user.email) {
+    throw new StoreError(403, "Your account needs an email address to order.");
+  }
+  return {
+    ...body,
+    customer: {
+      ...(body.customer as Record<string, unknown> | undefined),
+      email: user.email,
+    },
+  };
+}
+
 async function createManualOrder(data: Record<string, unknown>) {
   if (
     !["Direct MoMo Transfer", "Pay on Delivery (Accra Metro)"].includes(
@@ -277,7 +296,7 @@ Deno.serve(async (request) => {
         await consumeRateLimit(request, action, 6);
         return jsonResponse(request, {
           data: await initializeCheckout(
-            body,
+            await withAccountEmail(request, body),
             Deno.env.get("PAYSTACK_SECRET_KEY") ?? "",
           ),
         });
@@ -291,7 +310,9 @@ Deno.serve(async (request) => {
         });
       case "createManualOrder":
         await consumeRateLimit(request, action, 10);
-        return jsonResponse(request, { data: await createManualOrder(body) });
+        return jsonResponse(request, {
+          data: await createManualOrder(await withAccountEmail(request, body)),
+        });
       case "trackOrder":
         await consumeRateLimit(request, action, 30);
         return jsonResponse(request, { data: await trackOrder(body) });
