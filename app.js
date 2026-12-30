@@ -6617,6 +6617,7 @@ function updateBroadcastPreview() {
     if (cardSub) cardSub.textContent = snippet;
     if (cardBody) cardBody.textContent = message;
     if (cardCta) cardCta.textContent = ctaText;
+    if (cardImg) cardImg.parentElement.style.display = "none"; // announcements have no image
 
     if (customUrlInput && cardImg && (!customUrlInput.value || customUrlInput.value.includes("localhost") || customUrlInput.value.includes("file:") || customUrlInput.value.includes("jsdelivr.net"))) {
         customUrlInput.value = resolvePublicImageUrl(cardImg.getAttribute("src") || cardImg.src || "images/logo.jpg");
@@ -6705,10 +6706,12 @@ function copyAppleEmailTemplate() {
                 {{subtitle}}
               </p>
 
-              <!-- Featured Piece Image — TRIPLE braces keep the URL unescaped -->
+              <!-- Image shows only when one is sent (welcome email) -->
+              {{#image_url}}
               <div style="margin:0 auto 24px; max-width:320px; border-radius:12px; overflow:hidden; box-shadow:0 8px 24px rgba(0,0,0,0.08);">
                 <img src="{{{image_url}}}" alt="Jewels by J Featured Piece" width="320" style="width:100%; height:auto; display:block; border:0;" />
               </div>
+              {{/image_url}}
 
               <!-- Body Text -->
               <p style="font-size:15px; color:#334155; line-height:1.75; margin:0 auto 28px; max-width:480px; text-align:center; white-space:pre-line;">
@@ -6885,11 +6888,6 @@ async function sendBroadcastToAllSubscribers() {
     const message = document.getElementById("broadcastMessageBody")?.value || "";
     const ctaText = document.getElementById("broadcastCtaText")?.value || "Order yours";
 
-    const cardImg = document.getElementById("prevCardImg");
-    const customUrlInput = document.getElementById("broadcastCustomImageUrl");
-    const customUrl = customUrlInput?.value?.trim();
-    const rawImgSrc = customUrl || cardImg?.getAttribute("src") || cardImg?.src || "images/logo.jpg";
-    const fullImgUrl = resolvePublicImageUrl(rawImgSrc);
     const storefrontUrl = resolvePublicStorefrontUrl();
 
     const confirmSend = confirm(`Are you sure you want to broadcast this VIP alert to the ${audience.length} selected recipient(s)?`);
@@ -6941,7 +6939,7 @@ async function sendBroadcastToAllSubscribers() {
                 subject: subject,
                 snippet: snippet,
                 subtitle: snippet,
-                image_url: fullImgUrl,
+                image_url: "", // VIP announcements are sent without an image
                 message_body: message,
                 cta_text: ctaText,
                 cta_url: `${storefrontUrl}#shop`,
@@ -6981,11 +6979,6 @@ async function sendTestBroadcastToAdmin() {
     const message = document.getElementById("broadcastMessageBody")?.value || "";
     const ctaText = document.getElementById("broadcastCtaText")?.value || "Order yours";
 
-    const cardImg = document.getElementById("prevCardImg");
-    const customUrlInput = document.getElementById("broadcastCustomImageUrl");
-    const customUrl = customUrlInput?.value?.trim();
-    const rawImgSrc = customUrl || cardImg?.getAttribute("src") || cardImg?.src || "images/logo.jpg";
-    const fullImgUrl = resolvePublicImageUrl(rawImgSrc);
     const storefrontUrl = resolvePublicStorefrontUrl();
 
     showToast("Sending Test...", `Sending preview to ${adminEmail}`);
@@ -7013,7 +7006,7 @@ async function sendTestBroadcastToAdmin() {
             subject: subject,
             snippet: snippet,
             subtitle: snippet,
-            image_url: fullImgUrl,
+            image_url: "", // VIP announcements are sent without an image
             message_body: message,
             cta_text: ctaText,
             cta_url: `${storefrontUrl}#shop`,
