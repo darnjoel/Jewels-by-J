@@ -95,8 +95,7 @@
                 </button>
 
                 <!-- 4. Sign In or Log In Button -->
-                <button class="nav-auth-btn" id="navAuthBtn" title="Sign In or Log In" aria-label="Sign In or Log In"
-                    onclick="openAuthModal()">
+                <button class="nav-auth-btn" id="navAuthBtn" title="Sign In or Log In" aria-label="Sign In or Log In">
                     <i class="fa-regular fa-user"></i>
                     <span class="auth-label" id="navAuthLabel">Sign In / Log In</span>
                 </button>
@@ -193,7 +192,7 @@
             <li><a href="#track" class="drawer-menu-link" data-nav="track"><i class="fa-solid fa-truck-fast"
                         style="margin-right:8px; color:var(--color-gold);"></i> Track Your Order <i
                         class="fa-solid fa-chevron-right"></i></a></li>
-            <li id="drawerAdminItem"><a href="#admin" class="drawer-menu-link" data-nav="admin" onclick="closeMobileDrawer(); navigateTo('admin');"><i class="fa-solid fa-shield-halved"
+            <li id="drawerAdminItem" style="display:none;"><a href="#admin" class="drawer-menu-link" data-nav="admin"><i class="fa-solid fa-shield-halved"
                         style="margin-right:8px; color:var(--color-gold);"></i> Admin Portal <i
                         class="fa-solid fa-chevron-right"></i></a></li>
             <li style="height:1px; background:var(--color-border); margin:8px 0;"></li>
@@ -1351,7 +1350,7 @@
 
                         <form id="adminLoginForm" onsubmit="handleAdminLoginSubmit(event)"
                             style="max-width:340px; margin:0 auto;">
-                            <button type="submit" class="btn btn-primary btn-block" style="margin-bottom:16px;">
+                            <button type="submit" class="btn btn-primary btn-block" id="adminVerifyOwnerBtn" style="margin-bottom:16px;">
                                 <i class="fa-solid fa-shield-halved"></i> Verify Owner Account
                             </button>
                         </form>
@@ -2660,7 +2659,7 @@
                             <label class="auth-remember-label">
                                 <input type="checkbox" id="rememberMe"> Remember me
                             </label>
-                            <a class="auth-forgot-link" onclick="handleForgotPassword()">Forgot password?</a>
+                            <button type="button" class="auth-forgot-link" onclick="openForgotPasswordPanel()">Forgot password?</button>
                         </div>
                         <button type="submit" class="btn auth-submit-btn" id="loginSubmitBtn">
                             Log In
@@ -2732,6 +2731,29 @@
                     </form>
                 </div>
 
+                <div class="auth-panel" id="panelForgotPassword">
+                    <div class="auth-header-copy">
+                        <h3>Reset Your Password</h3>
+                        <p>Enter your account email and we'll send you a secure reset link.</p>
+                    </div>
+                    <div id="forgotPasswordFeedbackBox" class="auth-feedback-box" style="display:none;" role="alert"></div>
+                    <form id="forgotPasswordForm" novalidate>
+                        <div class="auth-input-group">
+                            <label for="forgotEmail">Email Address</label>
+                            <div class="auth-input-wrap" id="forgotEmailWrap">
+                                <input type="email" id="forgotEmail" required placeholder="you@example.com"
+                                    autocomplete="email">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn auth-submit-btn" id="forgotPasswordSubmitBtn">
+                            Send Reset Link
+                        </button>
+                        <p class="auth-footer-prompt">
+                            Remembered your password? <a class="auth-switch-link" onclick="openLoginFromForgot()">Back to Log In</a>
+                        </p>
+                    </form>
+                </div>
+
                 <div class="auth-panel" id="panelPasswordRecovery">
                     <div class="auth-header-copy">
                         <h3>Choose a New Password</h3>
@@ -2744,6 +2766,11 @@
                             <div class="auth-input-wrap">
                                 <input type="password" id="recoveryPassword" required minlength="6"
                                     autocomplete="new-password" placeholder="At least 6 characters">
+                                <button type="button" class="password-toggle-btn"
+                                    aria-label="Toggle password visibility"
+                                    onclick="togglePasswordVisibility('recoveryPassword', this)">
+                                    <i class="fa-regular fa-eye"></i>
+                                </button>
                             </div>
                         </div>
                         <div class="auth-input-group">
@@ -2751,6 +2778,11 @@
                             <div class="auth-input-wrap">
                                 <input type="password" id="recoveryPasswordConfirm" required minlength="6"
                                     autocomplete="new-password" placeholder="Enter the new password again">
+                                <button type="button" class="password-toggle-btn"
+                                    aria-label="Toggle password visibility"
+                                    onclick="togglePasswordVisibility('recoveryPasswordConfirm', this)">
+                                    <i class="fa-regular fa-eye"></i>
+                                </button>
                             </div>
                         </div>
                         <button type="submit" class="btn auth-submit-btn" id="recoveryPasswordSubmitBtn">

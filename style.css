@@ -3294,10 +3294,18 @@ body.modal-open {
 }
 
 .auth-forgot-link {
+    background: transparent;
+    border: none;
+    padding: 0;
+    font: inherit;
     color: var(--color-gold);
     font-weight: 500;
     text-decoration: underline;
     cursor: pointer;
+}
+
+.auth-forgot-link:hover {
+    color: var(--color-black);
 }
 
 .auth-submit-btn {
@@ -3498,10 +3506,16 @@ body.modal-open {
 }
 
 #drawerAdminItem {
+    display: none !important;
+}
+
+body.is-admin #drawerAdminItem,
+body.is-owner #drawerAdminItem {
     display: block !important;
 }
 
-body.is-admin #drawerAdminItem a {
+body.is-admin #drawerAdminItem a,
+body.is-owner #drawerAdminItem a {
     color: var(--color-gold) !important;
     font-weight: 600;
 }

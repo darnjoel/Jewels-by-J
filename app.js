@@ -535,8 +535,21 @@ function resumePendingCheckout() {
     }, 800);
 }
 
+const OWNER_EMAIL = "mensahjerrilyn@gmail.com";
+
 function isAdminUser() {
     return !!currentUser?.isAdmin;
+}
+
+function isOwnerAccount() {
+    return currentUser?.email?.toLowerCase() === OWNER_EMAIL && currentUser?.emailVerified === true;
+}
+
+function getPasswordResetRedirectUrl() {
+    if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+        return `${window.location.origin}${window.location.pathname}`;
+    }
+    return "https://darnjoel.github.io/Jewels-by-J/";
 }
 let quickViewProduct = null;
 let quickViewSelectedOption = null;
@@ -958,12 +971,23 @@ async function sendStoreEmail(subject, fields = {}, extra = {}) {
 // ═══════════════════════════════════════════════════════════════════════════
 function navigateTo(sectionId) {
     if (sectionId === "admin") {
-        if (!isAdminUser()) {
-            showToast("Admin Sign In Required", "Please sign in with administrator credentials (mensahjerrilyn@gmail.com) to access the Admin Portal.");
-            openAuthModal("login");
+        if (isAdminUser()) {
+            unlockAdminDashboard(false);
+        } else if (isOwnerAccount()) {
+            const gate = document.getElementById("adminAuthGate");
+            const dash = document.getElementById("adminDashboardView");
+            if (gate) gate.style.display = "block";
+            if (dash) dash.style.display = "none";
+        } else {
+            showToast(
+                "Admin Access Required",
+                currentUser
+                    ? "This section is restricted to the store administrator."
+                    : "Sign in with your administrator account to continue."
+            );
+            if (!currentUser) openAuthModal("login");
             return;
         }
-        unlockAdminDashboard(false);
     }
 
     const sections = document.querySelectorAll(".page-section");
@@ -2668,6 +2692,29 @@ function initSupabase() {
         return;
     }
 
+    // An expired or already-used email link comes back with the error in the URL hash or query string.
+    // Read it before Supabase starts processing the URL.
+    const hashParams = new URLSearchParams(window.location.hash.slice(1));
+    const queryParams = new URLSearchParams(window.location.search);
+    const linkErrorCode = hashParams.get("error_code") || queryParams.get("error_code");
+    const linkErrorDesc = hashParams.get("error_description") || queryParams.get("error_description");
+    if (linkErrorCode || linkErrorDesc) {
+        const reason = linkErrorCode === "otp_expired"
+            ? "That link has expired or was already used. Request a new one."
+            : (linkErrorDesc || "That link could not be verified. Request a new one.").replace(/\+/g, " ");
+        queryParams.delete("error");
+        queryParams.delete("error_code");
+        queryParams.delete("error_description");
+        const cleanQuery = queryParams.toString();
+        window.history.replaceState(null, "", window.location.pathname + (cleanQuery ? `?${cleanQuery}` : ""));
+        // Wait until the rest of the page has initialised
+        setTimeout(() => {
+            openAuthModal("login");
+            showToast("Email link failed", reason);
+            showAuthFeedback("loginFeedbackBox", "error", "Email link failed", reason);
+        }, 0);
+    }
+
     try {
         supabaseClient = window.supabase.createClient(config.url, config.anonKey, {
             auth: {
@@ -2709,7 +2756,7 @@ function showAuthFeedback(containerId, type, title, message) {
 }
 
 function clearAuthFeedback() {
-    ["loginFeedbackBox", "signupFeedbackBox", "passwordRecoveryFeedbackBox"].forEach(id => {
+    ["loginFeedbackBox", "signupFeedbackBox", "forgotPasswordFeedbackBox", "passwordRecoveryFeedbackBox"].forEach(id => {
         const b = document.getElementById(id);
         if (b) {
             b.style.display = "none";
@@ -2718,7 +2765,7 @@ function clearAuthFeedback() {
         }
     });
 
-    ["loginEmailWrap", "loginPasswordWrap", "signupNameWrap", "signupPhoneWrap", "signupEmailWrap", "signupPasswordWrap"].forEach(id => {
+    ["loginEmailWrap", "loginPasswordWrap", "signupNameWrap", "signupPhoneWrap", "signupEmailWrap", "signupPasswordWrap", "forgotEmailWrap"].forEach(id => {
         const el = document.getElementById(id);
         if (el) {
             el.classList.remove("has-error");
@@ -2745,6 +2792,7 @@ function initAuthSystem() {
     const closeBtn = document.getElementById("authCloseBtn");
     const loginForm = document.getElementById("loginForm");
     const signupForm = document.getElementById("signupForm");
+    const forgotForm = document.getElementById("forgotPasswordForm");
     const recoveryForm = document.getElementById("passwordRecoveryForm");
     const navAuthBtn = document.getElementById("navAuthBtn");
 
@@ -2879,6 +2927,8 @@ function initAuthSystem() {
         }
     });
 
+    forgotForm?.addEventListener("submit", handleForgotPassword);
+
     recoveryForm?.addEventListener("submit", async event => {
         event.preventDefault();
         const password = document.getElementById("recoveryPassword")?.value || "";
@@ -2948,6 +2998,39 @@ function openAuthModal(initialTab = "login") {
     document.body.style.overflow = "hidden";
 }
 
+function openForgotPasswordPanel() {
+    clearAuthFeedback();
+    const backdrop = document.getElementById("authModalBackdrop");
+    const navTabs = document.getElementById("authNavTabs");
+    if (!backdrop) return;
+    if (navTabs) navTabs.style.display = "none";
+    document.querySelectorAll(".auth-panel").forEach(panel => panel.classList.remove("active"));
+    document.getElementById("panelAccount")?.classList.remove("active");
+    document.getElementById("panelForgotPassword")?.classList.add("active");
+
+    const loginEmail = document.getElementById("loginEmail")?.value.trim() || "";
+    const forgotEmail = document.getElementById("forgotEmail");
+    if (forgotEmail && loginEmail && !forgotEmail.value) {
+        forgotEmail.value = loginEmail;
+    }
+
+    backdrop.classList.add("active");
+    document.body.classList.add("modal-open");
+    document.body.style.overflow = "hidden";
+    forgotEmail?.focus();
+}
+
+function openLoginFromForgot() {
+    const navTabs = document.getElementById("authNavTabs");
+    if (navTabs) navTabs.style.display = "grid";
+    const forgotEmail = document.getElementById("forgotEmail")?.value.trim() || "";
+    const loginEmail = document.getElementById("loginEmail");
+    if (loginEmail && forgotEmail && !loginEmail.value) {
+        loginEmail.value = forgotEmail;
+    }
+    switchAuthTab("login");
+}
+
 function openPasswordRecoveryModal() {
     clearAuthFeedback();
     const backdrop = document.getElementById("authModalBackdrop");
@@ -2977,9 +3060,11 @@ function switchAuthTab(tab) {
     const panelLogin = document.getElementById("panelLogin");
     const panelSignup = document.getElementById("panelSignup");
     const panelAccount = document.getElementById("panelAccount");
+    const panelForgotPassword = document.getElementById("panelForgotPassword");
     const panelPasswordRecovery = document.getElementById("panelPasswordRecovery");
 
     if (panelAccount) panelAccount.classList.remove("active");
+    panelForgotPassword?.classList.remove("active");
     panelPasswordRecovery?.classList.remove("active");
 
     if (tab === "login") {
@@ -3010,27 +3095,74 @@ function togglePasswordVisibility(inputId, btn) {
     }
 }
 
-function handleForgotPassword() {
+function formatPasswordResetError(error) {
+    const msg = error?.message || "";
+    if (/rate limit|too many/i.test(msg)) {
+        return "Too many reset emails were requested recently. Wait a few minutes and try again.";
+    }
+    if (/sending recovery email/i.test(msg)) {
+        return "The email server could not send the reset link right now. Please try again shortly or contact support.";
+    }
+    if (/invalid.*email/i.test(msg)) {
+        return "Enter a valid email address.";
+    }
+    return msg || "Supabase could not send a reset email right now. Please try again.";
+}
+
+async function handleForgotPassword(event) {
+    if (event) event.preventDefault();
     clearAuthFeedback();
-    const email = document.getElementById("loginEmail")?.value.trim().toLowerCase();
-    if (email) {
-        if (!supabaseClient || !isSupabaseReady) {
-            showAuthFeedback("loginFeedbackBox", "error", "Reset unavailable", "Supabase is not configured.");
-            return;
-        }
-        supabaseClient.auth.resetPasswordForEmail(email, {
-            redirectTo: window.location.href.split("#")[0],
-        }).then(({ error }) => {
-            if (error) throw error;
-            showAuthFeedback("loginFeedbackBox", "success", "Reset Link Sent", `If a Supabase account exists for ${email}, a recovery link will arrive by email.`);
-        }).catch(error => {
-            console.error("Supabase password reset failed:", error);
-            showAuthFeedback("loginFeedbackBox", "error", "Reset failed", error.message || "Supabase could not send a reset email.");
-        });
-    } else {
-        showAuthFeedback("loginFeedbackBox", "error", "Enter Your Email", "Please enter your email address above to receive a reset link.");
+
+    const forgotPanel = document.getElementById("panelForgotPassword");
+    const usingForgotPanel = forgotPanel?.classList.contains("active");
+    const feedbackBoxId = usingForgotPanel ? "forgotPasswordFeedbackBox" : "loginFeedbackBox";
+    const emailInput = document.getElementById(usingForgotPanel ? "forgotEmail" : "loginEmail");
+    const emailWrap = document.getElementById(usingForgotPanel ? "forgotEmailWrap" : "loginEmailWrap");
+    const submitBtn = document.getElementById("forgotPasswordSubmitBtn");
+    const email = emailInput?.value.trim().toLowerCase() || "";
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        emailWrap?.classList.add("has-error");
+        showAuthFeedback(
+            feedbackBoxId,
+            "error",
+            "Enter Your Email",
+            email ? "Please enter a valid email address." : "Please enter your email address to receive a reset link."
+        );
         triggerCardShake();
-        document.getElementById("loginEmail")?.focus();
+        emailInput?.focus();
+        return;
+    }
+
+    if (!supabaseClient || !isSupabaseReady) {
+        showAuthFeedback(feedbackBoxId, "error", "Reset unavailable", "Supabase is not configured. Please contact the store.");
+        return;
+    }
+
+    if (submitBtn && usingForgotPanel) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Sending...';
+    }
+
+    try {
+        const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+            redirectTo: getPasswordResetRedirectUrl(),
+        });
+        if (error) throw error;
+        showAuthFeedback(
+            feedbackBoxId,
+            "success",
+            "Reset Link Sent",
+            `If an account exists for ${email}, a password reset link will arrive by email. Check your spam folder if you don't see it.`
+        );
+    } catch (error) {
+        console.error("Supabase password reset failed:", error);
+        showAuthFeedback(feedbackBoxId, "error", "Reset failed", formatPasswordResetError(error));
+    } finally {
+        if (submitBtn && usingForgotPanel) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Send Reset Link";
+        }
     }
 }
 
@@ -3041,13 +3173,13 @@ async function sendCurrentUserPasswordReset() {
     }
     try {
         const { error } = await supabaseClient.auth.resetPasswordForEmail(currentUser.email, {
-            redirectTo: window.location.href.split("#")[0],
+            redirectTo: getPasswordResetRedirectUrl(),
         });
         if (error) throw error;
         showToast("Reset email sent", `Check ${currentUser.email} for the password reset link.`);
     } catch (error) {
         console.error("Could not send Supabase password reset:", error);
-        showToast("Reset email failed", error.message || "Supabase could not send the reset link.");
+        showToast("Reset email failed", formatPasswordResetError(error));
     }
 }
 
@@ -3086,9 +3218,11 @@ function updateAuthUI() {
     const accountOrders = document.getElementById("accountOrdersSummary");
 
     const isAdmin = isAdminUser();
+    const isOwner = isOwnerAccount();
 
-    // Toggle body class so CSS rules apply immediately
+    // Toggle body classes so CSS rules apply immediately
     document.body.classList.toggle("is-admin", isAdmin);
+    document.body.classList.toggle("is-owner", isOwner);
 
     // Sync header action icons and admin triggers: taken off from website header view, displayed & working in hamburger icon
     const navSearchTrigger = document.getElementById("navSearchTrigger");
@@ -3110,12 +3244,15 @@ function updateAuthUI() {
     if (desktopAdminNavLink) desktopAdminNavLink.style.display = "none";
     if (footerAdminLink) footerAdminLink.style.display = "none";
 
-    // Displayed and active in the hamburger icon
-    if (drawerAdminItem) drawerAdminItem.style.display = "block";
+    // Only show Admin Portal link to verified owner or active administrator
+    if (drawerAdminItem) drawerAdminItem.style.display = (isAdmin || isOwner) ? "block" : "none";
 
     if (isAdmin) {
         if (accountAdminBtn) accountAdminBtn.style.display = "inline-flex";
         isAdminAuthenticated = true;
+    } else if (isOwner) {
+        if (accountAdminBtn) accountAdminBtn.style.display = "inline-flex";
+        isAdminAuthenticated = false;
     } else {
         if (accountAdminBtn) accountAdminBtn.style.display = "none";
         isAdminAuthenticated = false;
@@ -5165,7 +5302,7 @@ function updateAdminNotificationBadge() {    const dot = document.getElementById
 // ── Password & PIN Authentication Gate ──
 let adminPinVisible = false;
 
-function handleAdminLoginSubmit(event) {
+async function handleAdminLoginSubmit(event) {
     if (event) event.preventDefault();
     const input = document.getElementById("adminPasswordInput");
     if (input) input.value = "";
@@ -5177,29 +5314,37 @@ function handleAdminLoginSubmit(event) {
         return;
     }
 
-    if (!currentUser || currentUser.email?.toLowerCase() !== "mensahjerrilyn@gmail.com" || !currentUser.emailVerified) {
+    if (!isOwnerAccount()) {
         showToast("Administrator sign-in required", "Sign in with the verified store-owner account to activate administrator access.");
         return;
     }
 
+    const verifyBtn = document.getElementById("adminVerifyOwnerBtn");
+    const originalHtml = verifyBtn ? verifyBtn.innerHTML : "";
+    if (verifyBtn) {
+        verifyBtn.disabled = true;
+        verifyBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Verifying...';
+    }
+
     try {
-        callStoreApi("bootstrapStoreAdmin").then(async () => {
-            const { data, error } = await supabaseClient.auth.refreshSession();
-            if (error) throw error;
-            if (data.user?.app_metadata?.admin !== true) {
-                throw new Error("Supabase did not apply the administrator role.");
-            }
-            applySupabaseUser(data.user);
-            updateAuthUI();
-            unlockAdminDashboard(true);
-            pullRemoteOrdersFromCloud();
-        }).catch(error => {
-            console.error("Could not activate store administrator access:", error);
-            showToast("Administrator setup failed", "Verify the store-owner email and confirm the Supabase project is configured.");
-        });
+        await callStoreApi("bootstrapStoreAdmin");
+        const { data, error } = await supabaseClient.auth.refreshSession();
+        if (error) throw error;
+        if (data.user?.app_metadata?.admin !== true) {
+            throw new Error("Supabase did not apply the administrator role.");
+        }
+        applySupabaseUser(data.user);
+        updateAuthUI();
+        unlockAdminDashboard(true);
+        pullRemoteOrdersFromCloud();
     } catch (error) {
-        console.error("Administrator setup is unavailable:", error);
-        showToast("Secure setup unavailable", error.message || "Configure Supabase and try again.");
+        console.error("Could not activate store administrator access:", error);
+        showToast("Administrator setup failed", error?.message || "Verify the store-owner email and confirm the Supabase project is configured.");
+    } finally {
+        if (verifyBtn) {
+            verifyBtn.disabled = false;
+            verifyBtn.innerHTML = originalHtml;
+        }
     }
 }
 
