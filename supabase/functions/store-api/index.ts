@@ -20,9 +20,7 @@ import {
 import { initializeCheckout, verifyCheckout } from "../_shared/payments.ts";
 
 function normalizedPhone(value: unknown) {
-  const digits = typeof value === "string" ? value.replace(/\D/g, "") : "";
-  // Treat +233 24..., 00233 24... and 024... as the same Ghana number
-  return digits.replace(/^(?:00)?2330?(?=\d{9}$)/, "0");
+  return typeof value === "string" ? value.replace(/\D/g, "") : "";
 }
 
 function publicOrder(order: Record<string, unknown>) {
@@ -69,25 +67,6 @@ function publicOrder(order: Record<string, unknown>) {
     statusCode,
     timeline,
     notes,
-  };
-}
-
-// Orders require a signed-in account. The account email replaces whatever
-// the browser sent, so receipts and tracking always use it.
-async function withAccountEmail(
-  request: Request,
-  body: Record<string, unknown>,
-) {
-  const user = await requireUser(request);
-  if (!user.email) {
-    throw new StoreError(403, "Your account needs an email address to order.");
-  }
-  return {
-    ...body,
-    customer: {
-      ...(body.customer as Record<string, unknown> | undefined),
-      email: user.email,
-    },
   };
 }
 
@@ -159,28 +138,6 @@ async function createManualOrder(data: Record<string, unknown>) {
       `Dispatches to ${checkout.customer.address} (delivery time to be confirmed)`,
     notes: checkout.customer.notes || "None",
   };
-
-  // One Mobile Money transaction can only pay for one order
-  if (!isDelivery) {
-    const { data: used, error } = await adminDb
-      .from("orders")
-      .select("id")
-      .ilike(
-        "order_data->>paymentRef",
-        String(data.paymentReference).replace(/_/g, "\\_"),
-      )
-      .limit(1);
-    if (error) {
-      console.error("Could not check the transaction ID:", error.message);
-      throw new StoreError(503, "Your order could not be saved. Try again.");
-    }
-    if (used?.length) {
-      throw new StoreError(
-        409,
-        "This transaction ID is already on an order. Contact the store.",
-      );
-    }
-  }
 
   await saveOrder(order);
   return order;
@@ -370,7 +327,7 @@ Deno.serve(async (request) => {
         await consumeRateLimit(request, action, 6);
         return jsonResponse(request, {
           data: await initializeCheckout(
-            await withAccountEmail(request, body),
+            body,
             Deno.env.get("PAYSTACK_SECRET_KEY") ?? "",
           ),
         });
@@ -384,9 +341,7 @@ Deno.serve(async (request) => {
         });
       case "createManualOrder":
         await consumeRateLimit(request, action, 10);
-        return jsonResponse(request, {
-          data: await createManualOrder(await withAccountEmail(request, body)),
-        });
+        return jsonResponse(request, { data: await createManualOrder(body) });
       case "trackOrder":
         await consumeRateLimit(request, action, 30);
         return jsonResponse(request, { data: await trackOrder(body) });
