@@ -546,8 +546,8 @@ function isOwnerAccount() {
 }
 
 function getPasswordResetRedirectUrl() {
-    if (window.location.protocol === "http:" || window.location.protocol === "https:") {
-        return `${window.location.origin}${window.location.pathname}`;
+    if (typeof resolvePublicStorefrontUrl === "function") {
+        return resolvePublicStorefrontUrl();
     }
     return "https://darnjoel.github.io/Jewels-by-J/";
 }
@@ -2914,7 +2914,7 @@ function initAuthSystem() {
                 password,
                 options: {
                     data: { name, phone },
-                    emailRedirectTo: window.location.href.split("#")[0],
+                    emailRedirectTo: getPasswordResetRedirectUrl(),
                 },
             });
             if (error) throw error;
