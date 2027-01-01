@@ -1657,19 +1657,18 @@
 
                         <!-- TAB 4: STORE SETTINGS & PREFERENCES -->
                         <div class="admin-tab-content" id="admTabContentSettings" style="display:none;">
-                            <div style="max-width:920px;">
+                            <div style="width:100%;">
                                 <div style="margin-bottom:24px;">
                                     <h3 style="font-size:1.3rem; margin-bottom:4px; font-family:var(--font-heading);">
                                         Store Configuration &amp; Preferences</h3>
                                     <p style="font-size:0.85rem; color:var(--color-text-muted);">Manage your customer
-                                        dispatch channels, access PIN security, and automated operational preferences.
+                                        dispatch channels, security, and automated operational preferences.
                                     </p>
                                 </div>
 
-                                <div
-                                    style="display:grid; grid-template-columns:repeat(auto-fit, minmax(380px, 1fr)); gap:24px; align-items:start;">
+                                <div class="admin-settings-grid">
 
-                                    <!-- Column 1: Store Communication & Security PIN -->
+                                    <!-- Column 1: Store Communication & Delivery -->
                                     <div style="display:flex; flex-direction:column; gap:24px;">
                                         <!-- Card: Store Channels -->
                                         <div
@@ -2007,10 +2006,12 @@
                                                 </button>
                                             </form>
                                         </div>
+                                    </div>
 
                                     <!-- Column 2: Theme, Font Size & Preferences -->
-                                    <div
-                                        style="background:#fff; border:1px solid var(--color-border); border-radius:var(--radius-lg); padding:24px; box-shadow:var(--shadow-sm);">
+                                    <div style="display:flex; flex-direction:column; gap:24px;">
+                                        <div
+                                            style="background:#fff; border:1px solid var(--color-border); border-radius:var(--radius-lg); padding:24px; box-shadow:var(--shadow-sm);">
                                         <div
                                             style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--color-border); padding-bottom:12px; margin-bottom:16px;">
                                             <div>
@@ -2211,13 +2212,9 @@
                                                 <i class="fa-solid fa-check"></i> Save Visual &amp; Store Preferences
                                             </button>
                                         </form>
+                                        </div>
                                     </div>
                                 </div>
-
-                                <button type="submit" class="btn btn-primary btn-block">
-                                    <i class="fa-solid fa-check"></i> Save Store Preferences
-                                </button>
-                                </form>
                             </div>
                         </div>
 

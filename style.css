@@ -3574,6 +3574,20 @@ body.modal-open {
     box-shadow: 0 2px 8px rgba(200, 149, 44, 0.12);
 }
 
+/* Admin Store Settings 2-Column Split */
+.admin-settings-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+}
+
+@media (max-width: 900px) {
+    .admin-settings-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 .auth-input-wrap.has-success input {
     border-color: #2e7d32 !important;
     background: #fafffa;
