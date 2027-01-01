@@ -5528,6 +5528,232 @@ body.is-owner #drawerAdminItem a {
 .admin-table tr.msg-unread:hover td {
     background: #fdf5f2;
 }
+
+/* ── Broadcast Email Style Switcher & Distinct Card Previews ── */
+.broadcast-style-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.broadcast-style-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--color-border);
+    background: #ffffff;
+    color: var(--color-text-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.broadcast-style-btn:hover {
+    border-color: var(--color-gold);
+    color: var(--color-black);
+}
+
+.broadcast-style-btn.active[data-style="promo"] {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #ffffff;
+}
+
+.broadcast-style-btn.active[data-style="holiday"] {
+    background: linear-gradient(135deg, #fff5e8, #fbe8ec);
+    border-color: #c8952c;
+    color: #6b4f12;
+    box-shadow: 0 2px 10px rgba(200, 149, 44, 0.18);
+}
+
+.broadcast-mode-pill {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 999px;
+}
+
+.broadcast-mode-pill.is-promo {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+.broadcast-mode-pill.is-holiday {
+    background: #fdf0d8;
+    color: #8b6914;
+    border: 1px solid #e6cfa3;
+}
+
+.broadcast-preview-card {
+    border-radius: 12px;
+    text-align: center;
+    min-width: 440px;
+    transition: all 0.25s ease;
+}
+
+.broadcast-preview-card.is-promo {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+    padding: 28px 24px;
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.broadcast-preview-card.is-holiday {
+    background: linear-gradient(180deg, #fffaf3 0%, #fff4f7 52%, #fffcf7 100%);
+    border: 1.5px solid #dec187;
+    box-shadow: 0 10px 28px rgba(176, 132, 46, 0.14);
+    padding: 14px;
+    font-family: var(--font-body);
+}
+
+.broadcast-preview-card.is-holiday .broadcast-card-inner {
+    border: 1px solid rgba(200, 149, 44, 0.35);
+    border-radius: 9px;
+    padding: 30px 26px 24px;
+    background: rgba(255, 255, 255, 0.65);
+}
+
+.broadcast-card-brand {
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 3.5px;
+    color: #1e293b;
+    text-transform: uppercase;
+    margin-bottom: 18px;
+}
+
+.broadcast-preview-card.is-holiday .broadcast-card-brand {
+    color: #a67b21;
+    margin-bottom: 10px;
+    letter-spacing: 4px;
+}
+
+.broadcast-card-eyebrow {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #8b6914;
+    background: #fdf0d8;
+    border: 1px solid #e6cfa3;
+    border-radius: 999px;
+    padding: 4px 14px;
+    margin-bottom: 16px;
+}
+
+.broadcast-card-headline {
+    font-family: var(--font-serif);
+    font-size: 1.85rem;
+    font-weight: 600;
+    line-height: 1.25;
+    color: #0f172a;
+    margin: 0 0 10px;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+}
+
+.broadcast-preview-card.is-holiday .broadcast-card-headline {
+    font-size: 2.05rem;
+    font-style: italic;
+    color: #4a2e35;
+    margin-bottom: 6px;
+}
+
+.broadcast-card-divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 12px auto 16px;
+    max-width: 180px;
+    color: #c8952c;
+    font-size: 0.72rem;
+}
+
+.broadcast-card-divider span {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #d9b66c, transparent);
+}
+
+.broadcast-card-subtitle {
+    font-size: 0.92rem;
+    color: #64748b;
+    line-height: 1.55;
+    margin: 0 auto 18px;
+    max-width: 420px;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+}
+
+.broadcast-preview-card.is-holiday .broadcast-card-subtitle {
+    color: #7c5c63;
+    font-style: italic;
+}
+
+.broadcast-card-body {
+    font-size: 0.85rem;
+    color: #475569;
+    line-height: 1.65;
+    margin: 0 auto 20px;
+    max-width: 420px;
+    white-space: pre-line;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+}
+
+.broadcast-preview-card.is-holiday .broadcast-card-body {
+    color: #4d3b3f;
+    font-size: 0.9rem;
+    line-height: 1.75;
+}
+
+.broadcast-card-signoff {
+    font-family: var(--font-serif);
+    font-size: 1.15rem;
+    font-style: italic;
+    color: #8b6914;
+    margin: 4px auto 20px;
+}
+
+.broadcast-card-cta {
+    display: inline-block;
+    background: #0f172a;
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 0.86rem;
+    padding: 10px 28px;
+    border-radius: 24px;
+    text-decoration: none;
+}
+
+.broadcast-preview-card.is-holiday .broadcast-card-cta {
+    background: transparent;
+    color: #8b6914;
+    border: 1.5px solid #c8952c;
+}
+
+.broadcast-card-footer {
+    border-top: 1px solid #f1f5f9;
+    margin-top: 24px;
+    padding-top: 16px;
+    font-size: 0.72rem;
+    color: #94a3b8;
+    line-height: 1.6;
+}
+
+.broadcast-preview-card.is-holiday .broadcast-card-footer {
+    border-top-color: rgba(200, 149, 44, 0.28);
+    color: #9b8577;
+}
 .msg-preview-text {
     max-width: 280px;
     white-space: nowrap;

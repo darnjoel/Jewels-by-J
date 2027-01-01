@@ -414,6 +414,7 @@ if (!storeSettings) {
         emailjsServiceId: "service_0wy2cgh",
         emailjsTemplateId: "template_ocw57xp",
         emailjsBroadcastTemplateId: "template_atxjn5f",
+        emailjsHolidayTemplateId: "",
         emailjsPublicKey: "H29CgoFchjgsnL_0S",
         preferences: {
             theme: "default",
@@ -441,6 +442,9 @@ if (!storeSettings) {
     if (storeSettings.emailjsTemplateId === undefined) storeSettings.emailjsTemplateId = "template_ocw57xp";
     if (!storeSettings.emailjsBroadcastTemplateId || storeSettings.emailjsBroadcastTemplateId === "template_broadcast") {
         storeSettings.emailjsBroadcastTemplateId = "template_atxjn5f";
+    }
+    if (storeSettings.emailjsHolidayTemplateId === undefined) {
+        storeSettings.emailjsHolidayTemplateId = "";
     }
     if (!storeSettings.emailjsPublicKey) storeSettings.emailjsPublicKey = "H29CgoFchjgsnL_0S";
     if (!storeSettings.preferences) {
@@ -742,9 +746,10 @@ async function sendStoreEmail(subject, fields = {}, extra = {}) {
             let templateParams = {};
 
             if (fields.is_broadcast) {
-                // ── Studio Announcement Mode ──
-                // Clean, professional format - no spam triggers
+                // ── Studio Announcement / Holiday Greeting Mode ──
                 const broadcastSender = fields.from_name || "Jewels by J";
+                const isHoliday = fields.is_holiday === true || fields.email_style === "holiday";
+                const showCta = fields.show_cta === true || (!isHoliday && fields.show_cta !== false && !!fields.cta_text);
                 richBody = fields.message_body || fields.message || "";
                 const unsubUrl = `mailto:mensahjerrilyn@gmail.com?subject=Unsubscribe&body=Please remove ${encodeURIComponent(recipientEmail)} from your mailing list.`;
 
@@ -772,6 +777,12 @@ async function sendStoreEmail(subject, fields = {}, extra = {}) {
                     headline: emailSubject,
                     subtitle: fields.snippet || fields.subtitle || "",
                     snippet: fields.snippet || fields.subtitle || "",
+                    email_style: isHoliday ? "holiday" : "promo",
+                    is_holiday: isHoliday ? "true" : "",
+                    is_promo: isHoliday ? "" : "true",
+                    greeting_label: fields.greeting_label || (isHoliday ? "Season's Greetings" : ""),
+                    sign_off: fields.sign_off || (isHoliday ? "With love & sparkle, Jerrilyn • Jewels by J" : ""),
+                    show_cta: showCta ? "true" : "",
                     image_url: fields.image_url || "",
                     imageUrl: fields.image_url || "",
                     image: fields.image_url || "",
@@ -783,8 +794,8 @@ async function sendStoreEmail(subject, fields = {}, extra = {}) {
                     photo: fields.image_url || "",
                     picture: fields.image_url || "",
                     body_text: richBody,
-                    cta_text: fields.cta_text || "View Collection",
-                    cta_url: fields.cta_url || `${window.location.origin}${window.location.pathname}#shop`,
+                    cta_text: showCta ? (fields.cta_text || (isHoliday ? "Visit the Studio" : "Order yours")) : "",
+                    cta_url: showCta ? (fields.cta_url || `${window.location.origin}${window.location.pathname}#shop`) : "",
                     message: richBody,
                     raw_message: richBody,
                     content: richBody,
@@ -6712,60 +6723,171 @@ function onBroadcastCustomImageUrl(url) {
     }
 }
 
+let currentBroadcastStyle = "promo";
+
+function setBroadcastStyle(style, { updateCtaDefault = true } = {}) {
+    currentBroadcastStyle = style === "holiday" ? "holiday" : "promo";
+    const isHoliday = currentBroadcastStyle === "holiday";
+
+    const btnPromo = document.getElementById("btnStylePromo");
+    const btnHoliday = document.getElementById("btnStyleHoliday");
+    if (btnPromo) {
+        btnPromo.classList.toggle("active", !isHoliday);
+        btnPromo.setAttribute("aria-selected", String(!isHoliday));
+    }
+    if (btnHoliday) {
+        btnHoliday.classList.toggle("active", isHoliday);
+        btnHoliday.setAttribute("aria-selected", String(isHoliday));
+    }
+
+    const promoPresets = document.getElementById("broadcastPromoPresets");
+    const holidayPresets = document.getElementById("broadcastHolidayPresets");
+    const presetsLabel = document.getElementById("broadcastPresetsLabel");
+    const holidayFields = document.getElementById("broadcastHolidayFields");
+    const subjectLabel = document.getElementById("broadcastSubjectLabel");
+    const showCtaCheckbox = document.getElementById("broadcastShowCta");
+    const ctaInput = document.getElementById("broadcastCtaText");
+    const snippetInput = document.getElementById("broadcastSnippet");
+
+    if (promoPresets) promoPresets.style.display = isHoliday ? "none" : "flex";
+    if (holidayPresets) holidayPresets.style.display = isHoliday ? "flex" : "none";
+    if (presetsLabel) presetsLabel.textContent = isHoliday ? "Quick Holiday Presets:" : "Quick Promo Presets:";
+    if (holidayFields) holidayFields.style.display = isHoliday ? "block" : "none";
+    if (subjectLabel) {
+        subjectLabel.textContent = isHoliday
+            ? "Email Subject (Holiday Greeting Headline):"
+            : "Email Subject (Promo Headline):";
+    }
+    if (snippetInput) {
+        snippetInput.placeholder = isHoliday
+            ? "Optional warm note (leave blank to hide)"
+            : "Optional short supporting line";
+    }
+    if (ctaInput) {
+        ctaInput.placeholder = isHoliday ? "e.g. Visit the Studio" : "e.g. Order yours";
+    }
+    if (showCtaCheckbox && updateCtaDefault) {
+        showCtaCheckbox.checked = !isHoliday;
+    }
+
+    updateBroadcastPreview();
+}
+
 function applyBroadcastPreset(presetKey) {
     const subjInput = document.getElementById("broadcastSubject");
     const snipInput = document.getElementById("broadcastSnippet");
     const bodyInput = document.getElementById("broadcastMessageBody");
     const ctaInput = document.getElementById("broadcastCtaText");
+    const showCtaCheckbox = document.getElementById("broadcastShowCta");
+    const greetingLabelInput = document.getElementById("broadcastGreetingLabel");
+    const signOffInput = document.getElementById("broadcastSignOff");
     const cardImg = document.getElementById("prevCardImg");
     const customUrlInput = document.getElementById("broadcastCustomImageUrl");
 
     if (presetKey === "newArrival") {
+        setBroadcastStyle("promo");
         const imgUrl = resolvePublicImageUrl("images/B1.jpg");
         if (subjInput) subjInput.value = "The new Royal Crown Cuban is here.";
         if (snipInput) snipInput.value = "Meet the new Royal Crown Cuban. Stunning heavy 18k gold vermeil, handcrafted in Ghana.";
         if (bodyInput) bodyInput.value = "Our newest statement chain has just arrived from our Accra studio. Hand-finished with radiant 18k gold vermeil and heavyweight links for timeless elegance.";
         if (ctaInput) ctaInput.value = "Order yours";
+        if (showCtaCheckbox) showCtaCheckbox.checked = true;
         if (cardImg) cardImg.src = imgUrl;
         if (customUrlInput) customUrlInput.value = imgUrl;
     } else if (presetKey === "seasonalDrop") {
+        setBroadcastStyle("promo");
         const imgUrl = resolvePublicImageUrl("images/jerrilyn.jpg");
         if (subjInput) subjInput.value = "The Holiday Radiance Collection is here.";
         if (snipInput) snipInput.value = "Exclusive seasonal drop — limited handcrafted initial pendants & nameplates.";
         if (bodyInput) bodyInput.value = "Our most anticipated seasonal drop is officially open for VIP members. Each piece is shaped by hand in Accra and delivered in luxury velvet keepsake boxes.";
         if (ctaInput) ctaInput.value = "Explore the Drop";
+        if (showCtaCheckbox) showCtaCheckbox.checked = true;
         if (cardImg) cardImg.src = imgUrl;
         if (customUrlInput) customUrlInput.value = imgUrl;
     } else if (presetKey === "stylingTips") {
+        setBroadcastStyle("promo");
         const imgUrl = resolvePublicImageUrl("images/hand.jpg");
         if (subjInput) subjInput.value = "How to style your signature cursive nameplate.";
         if (snipInput) snipInput.value = "Studio styling guide from Jerrilyn — chain lengths, metal pairings & stacking rules.";
         if (bodyInput) bodyInput.value = "Learn how to layer fine cursive nameplates with rope and Cuban chains for an effortless, regal everyday look. Curated styling advice direct from Jerrilyn Mensah.";
         if (ctaInput) ctaInput.value = "View Styling Guide";
+        if (showCtaCheckbox) showCtaCheckbox.checked = true;
         if (cardImg) cardImg.src = imgUrl;
         if (customUrlInput) customUrlInput.value = imgUrl;
     } else if (presetKey === "welcome") {
+        setBroadcastStyle("promo");
         const imgUrl = resolvePublicImageUrl("images/logo.jpg");
         if (subjInput) subjInput.value = "Welcome to Jewels by J. Made by hand in Ghana.";
         if (snipInput) snipInput.value = "Your name. Your style. Made by hand in Ghana. Explore exclusive seasonal drops and styling inspirations.";
         if (bodyInput) bodyInput.value = "Welcome to our inner family! As a registered VIP member, you will receive first-access alerts for exclusive seasonal drops, new arrival notifications, and studio styling inspirations.";
         if (ctaInput) ctaInput.value = "Discover the Collection";
+        if (showCtaCheckbox) showCtaCheckbox.checked = true;
         if (cardImg) cardImg.src = imgUrl;
         if (customUrlInput) customUrlInput.value = imgUrl;
         const prodSelect = document.getElementById("broadcastProductSelect");
         if (prodSelect) prodSelect.value = "studio-logo";
+    } else if (presetKey === "newYear") {
+        setBroadcastStyle("holiday");
+        if (greetingLabelInput) greetingLabelInput.value = "Happy New Year";
+        if (subjInput) subjInput.value = "Wishing all my lovely customers a Prosperous New Year.";
+        if (snipInput) snipInput.value = "Thank you for making this year shine with us.";
+        if (bodyInput) bodyInput.value = "As we welcome a brand-new year, I want to say a heartfelt thank you for every order, kind word, and moment you trusted Jewels by J to craft something special for you.\n\nMay this year bring you joy, peace, good health, and endless moments that sparkle.";
+        if (signOffInput) signOffInput.value = "With love & gratitude, Jerrilyn • Jewels by J";
+        if (ctaInput) ctaInput.value = "";
+        if (showCtaCheckbox) showCtaCheckbox.checked = false;
+    } else if (presetKey === "christmas") {
+        setBroadcastStyle("holiday");
+        if (greetingLabelInput) greetingLabelInput.value = "Season's Greetings";
+        if (subjInput) subjInput.value = "Merry Christmas from our studio to your home.";
+        if (snipInput) snipInput.value = "Warm wishes of love, laughter, and timeless memories.";
+        if (bodyInput) bodyInput.value = "May your Christmas be filled with warmth, laughter, and the people you treasure most. Thank you for being part of the Jewels by J family all year long.";
+        if (signOffInput) signOffInput.value = "Warmest Christmas wishes, Jerrilyn • Jewels by J";
+        if (ctaInput) ctaInput.value = "";
+        if (showCtaCheckbox) showCtaCheckbox.checked = false;
+    } else if (presetKey === "eid") {
+        setBroadcastStyle("holiday");
+        if (greetingLabelInput) greetingLabelInput.value = "Eid Mubarak";
+        if (subjInput) subjInput.value = "Eid Mubarak to you and your loved ones.";
+        if (snipInput) snipInput.value = "Wishing you peace, blessings, and joyful celebrations.";
+        if (bodyInput) bodyInput.value = "Sending heartfelt wishes for a blessed and joyous Eid. May your home be filled with gratitude, love, and light today and always.";
+        if (signOffInput) signOffInput.value = "With warmest wishes, Jerrilyn • Jewels by J";
+        if (ctaInput) ctaInput.value = "";
+        if (showCtaCheckbox) showCtaCheckbox.checked = false;
+    } else if (presetKey === "warmGreeting") {
+        setBroadcastStyle("holiday");
+        if (greetingLabelInput) greetingLabelInput.value = "A Note of Gratitude";
+        if (subjInput) subjInput.value = "Thank you for shining with Jewels by J.";
+        if (snipInput) snipInput.value = "Just a quick note to say how much we appreciate you.";
+        if (bodyInput) bodyInput.value = "We are so grateful to have you as part of our community. Every piece we craft is inspired by the stories you share with us — thank you for being here.";
+        if (signOffInput) signOffInput.value = "With love & sparkle, Jerrilyn • Jewels by J";
+        if (ctaInput) ctaInput.value = "";
+        if (showCtaCheckbox) showCtaCheckbox.checked = false;
     }
 
     updateBroadcastPreview();
-    showToast("Preset Loaded", "Apple-style template applied to composer.");
+    showToast(
+        "Preset Loaded",
+        currentBroadcastStyle === "holiday"
+            ? "Holiday greeting card loaded."
+            : "Sales promo template applied."
+    );
 }
 
 function updateBroadcastPreview() {
+    const isHoliday = currentBroadcastStyle === "holiday";
     const sender = document.getElementById("broadcastSenderName")?.value || "Jewels by J";
-    const subject = document.getElementById("broadcastSubject")?.value || "The new piece is here.";
-    const snippet = document.getElementById("broadcastSnippet")?.value || "Meet the new handcrafted collection...";
+    const rawSubject = document.getElementById("broadcastSubject")?.value.trim() || "";
+    const rawSnippet = document.getElementById("broadcastSnippet")?.value.trim() || "";
     const message = document.getElementById("broadcastMessageBody")?.value || "";
-    const ctaText = document.getElementById("broadcastCtaText")?.value || "Order yours";
+    const rawCtaText = document.getElementById("broadcastCtaText")?.value.trim() || "";
+    const showCtaCheckbox = document.getElementById("broadcastShowCta");
+    const greetingLabel = document.getElementById("broadcastGreetingLabel")?.value.trim() || "Season's Greetings";
+    const signOff = document.getElementById("broadcastSignOff")?.value.trim() || "With love & sparkle, Jerrilyn • Jewels by J";
+
+    const subject = rawSubject || (isHoliday ? "Warm wishes from Jewels by J." : "The new piece is here.");
+    const snippet = rawSnippet;
+    const showCta = showCtaCheckbox ? showCtaCheckbox.checked : !isHoliday;
+    const ctaText = rawCtaText || (isHoliday ? "Visit the Studio" : "Order yours");
 
     // Gmail Row Preview
     const prevSender = document.getElementById("prevGmailSender");
@@ -6773,19 +6895,70 @@ function updateBroadcastPreview() {
     const prevSnip = document.getElementById("prevGmailSnippet");
     if (prevSender) prevSender.textContent = sender;
     if (prevSubj) prevSubj.textContent = subject;
-    if (prevSnip) prevSnip.textContent = snippet.startsWith("-") ? snippet : `- ${snippet}`;
+    if (prevSnip) {
+        prevSnip.textContent = snippet ? (snippet.startsWith("-") ? snippet : `- ${snippet}`) : "";
+        prevSnip.style.display = snippet ? "inline" : "none";
+    }
 
-    // Rendered Apple Card Preview
+    // Preview Header & Badge
+    const previewHeading = document.getElementById("broadcastPreviewHeading");
+    const previewBadge = document.getElementById("broadcastPreviewBadge");
+    if (previewHeading) {
+        previewHeading.innerHTML = `<i class="fa-solid fa-eye" style="color:var(--color-gold);"></i> 2. Live Inbox Preview (${isHoliday ? "Holiday Greeting" : "Sales Promo"})`;
+    }
+    if (previewBadge) {
+        previewBadge.textContent = isHoliday ? "Holiday Card" : "Promo Layout";
+        previewBadge.className = `broadcast-mode-pill ${isHoliday ? "is-holiday" : "is-promo"}`;
+    }
+
+    // Switch Rendered Card Theme
+    const card = document.getElementById("prevBroadcastCard");
+    if (card) {
+        card.classList.toggle("is-holiday", isHoliday);
+        card.classList.toggle("is-promo", !isHoliday);
+    }
+
+    const cardEyebrow = document.getElementById("prevCardHolidayEyebrow");
+    const cardDivider = document.getElementById("prevCardDivider");
     const cardHead = document.getElementById("prevCardHeadline");
     const cardSub = document.getElementById("prevCardSubtitle");
     const cardBody = document.getElementById("prevCardBody");
+    const cardSignOff = document.getElementById("prevCardSignOff");
+    const cardCtaWrap = document.getElementById("prevCardCtaWrap");
     const cardCta = document.getElementById("prevCardCtaBtn");
     const cardImg = document.getElementById("prevCardImg");
     const customUrlInput = document.getElementById("broadcastCustomImageUrl");
+    const holidayTplInput = document.getElementById("broadcastHolidayTemplateIdInput");
+    const promoTplInput = document.getElementById("broadcastTemplateIdInput");
 
+    if (promoTplInput && storeSettings?.emailjsBroadcastTemplateId && !promoTplInput.matches(":focus")) {
+        promoTplInput.value = storeSettings.emailjsBroadcastTemplateId;
+    }
+    if (holidayTplInput && storeSettings?.emailjsHolidayTemplateId && !holidayTplInput.matches(":focus")) {
+        holidayTplInput.value = storeSettings.emailjsHolidayTemplateId;
+    }
+
+    if (cardEyebrow) {
+        cardEyebrow.textContent = `✦ ${greetingLabel} ✦`;
+        cardEyebrow.style.display = isHoliday ? "inline-block" : "none";
+    }
+    if (cardDivider) cardDivider.style.display = isHoliday ? "flex" : "none";
     if (cardHead) cardHead.textContent = subject;
-    if (cardSub) cardSub.textContent = snippet;
-    if (cardBody) cardBody.textContent = message;
+    if (cardSub) {
+        cardSub.textContent = snippet;
+        cardSub.style.display = snippet ? "block" : "none";
+    }
+    if (cardBody) {
+        cardBody.textContent = message;
+        cardBody.style.display = message.trim() ? "block" : "none";
+    }
+    if (cardSignOff) {
+        cardSignOff.textContent = signOff;
+        cardSignOff.style.display = isHoliday && signOff ? "block" : "none";
+    }
+    if (cardCtaWrap) {
+        cardCtaWrap.style.display = showCta ? "block" : "none";
+    }
     if (cardCta) cardCta.textContent = ctaText;
     if (cardImg) cardImg.parentElement.style.display = "none"; // announcements have no image
 
@@ -6888,12 +7061,14 @@ function copyAppleEmailTemplate() {
                 {{body_text}}
               </p>
 
-              <!-- Order CTA Button -->
+              <!-- Order CTA Button (only shown when enabled) -->
+              {{#show_cta}}
               <div style="margin-bottom:24px;">
                 <a href="{{cta_url}}" style="display:inline-block; background-color:#0a0a0a; color:#ffffff; font-weight:600; font-size:15px; padding:14px 40px; border-radius:30px; text-decoration:none; letter-spacing:0.3px;">
                   {{cta_text}}
                 </a>
               </div>
+              {{/show_cta}}
 
               <!-- WhatsApp -->
               <div>
@@ -6949,6 +7124,88 @@ function _fallbackCopyTemplate(text) {
     document.body.removeChild(ta);
 }
 
+function copyHolidayEmailTemplate() {
+    const htmlTemplate = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{subject}}</title>
+</head>
+<body style="margin:0; padding:0; background-color:#fbf5ef; font-family:Georgia,Cambria,'Times New Roman',serif; color:#4a2e35;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#fbf5ef; padding:36px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px; background-color:#fffaf5; border-radius:16px; overflow:hidden; border:2px solid #dec187; box-shadow:0 10px 30px rgba(176,132,46,0.12);">
+          <tr>
+            <td style="padding:14px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #ead8b8; border-radius:10px; background-color:#ffffff;">
+                <tr>
+                  <td style="padding:40px 32px 32px; text-align:center;">
+                    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif; font-size:11px; font-weight:700; letter-spacing:4px; color:#a67b21; text-transform:uppercase; margin-bottom:14px;">
+                      JEWELS BY J
+                    </div>
+
+                    <div style="display:inline-block; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif; font-size:11px; font-weight:600; letter-spacing:2px; text-transform:uppercase; color:#8b6914; background-color:#fdf0d8; border:1px solid #e6cfa3; border-radius:20px; padding:5px 16px; margin-bottom:20px;">
+                      &#10022; {{greeting_label}} &#10022;
+                    </div>
+
+                    <h1 style="font-family:Georgia,Cambria,serif; font-size:30px; font-weight:600; font-style:italic; line-height:1.28; color:#4a2e35; margin:0 0 12px;">
+                      {{subject}}
+                    </h1>
+
+                    <div style="margin:14px auto 18px; width:120px; border-top:1px solid #d9b66c;"></div>
+
+                    {{#subtitle}}
+                    <p style="font-size:16px; font-style:italic; color:#7c5c63; line-height:1.6; margin:0 auto 20px; max-width:440px;">
+                      {{subtitle}}
+                    </p>
+                    {{/subtitle}}
+
+                    <p style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif; font-size:15px; color:#4d3b3f; line-height:1.8; margin:0 auto 26px; max-width:460px; white-space:pre-line;">
+                      {{body_text}}
+                    </p>
+
+                    <p style="font-family:Georgia,Cambria,serif; font-size:18px; font-style:italic; color:#8b6914; margin:0 auto 24px;">
+                      {{sign_off}}
+                    </p>
+
+                    {{#show_cta}}
+                    <div style="margin-bottom:20px;">
+                      <a href="{{cta_url}}" style="display:inline-block; background-color:transparent; color:#8b6914; border:1.5px solid #c8952c; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif; font-weight:600; font-size:14px; padding:11px 30px; border-radius:26px; text-decoration:none;">
+                        {{cta_text}}
+                      </a>
+                    </div>
+                    {{/show_cta}}
+
+                    <div style="border-top:1px solid #efe0c2; margin-top:24px; padding-top:16px; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif; font-size:11px; color:#9b8577; line-height:1.7;">
+                      <strong>Jewels by J Studio</strong> &bull; Accra, Ghana &bull; WhatsApp: +233 59 325 2913<br>
+                      Sent with love to our Jewels by J family.<br>
+                      <a href="mailto:mensahjerrilyn@gmail.com?subject=Unsubscribe&body=Please remove my email from your mailing list." style="color:#9b8577; text-decoration:underline;">Unsubscribe</a>
+                    </div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(htmlTemplate).then(() => {
+            showToast("Holiday HTML Copied!", "Paste into a separate EmailJS template and save its ID under 'Save Holiday'.");
+        }).catch(() => {
+            _fallbackCopyTemplate(htmlTemplate);
+        });
+    } else {
+        _fallbackCopyTemplate(htmlTemplate);
+    }
+}
+
 function saveBroadcastTemplateId(id) {
     const cleanId = (id || "").trim();
     storeSettings.emailjsBroadcastTemplateId = cleanId;
@@ -6957,7 +7214,21 @@ function saveBroadcastTemplateId(id) {
     if (setField) setField.value = cleanId;
     const composerField = document.getElementById("broadcastTemplateIdInput");
     if (composerField) composerField.value = cleanId;
-    showToast("Template ID Saved", cleanId ? `Broadcasts will now dispatch using template '${cleanId}'.` : "Broadcasts will use default template.");
+    showToast("Template ID Saved", cleanId ? `Sales promos will dispatch using template '${cleanId}'.` : "Sales promos will use default template.");
+}
+
+function saveBroadcastHolidayTemplateId(id) {
+    const cleanId = (id || "").trim();
+    storeSettings.emailjsHolidayTemplateId = cleanId;
+    localStorage.setItem("j_settings", JSON.stringify(storeSettings));
+    const holidayField = document.getElementById("broadcastHolidayTemplateIdInput");
+    if (holidayField) holidayField.value = cleanId;
+    showToast(
+        "Holiday Template Saved",
+        cleanId
+            ? `Holiday wishes will dispatch using template '${cleanId}'.`
+            : "Holiday wishes will use your main broadcast template."
+    );
 }
 
 // ── Public Asset URL Resolvers for Email Clients ───────────────────────────
@@ -7052,15 +7323,22 @@ async function sendBroadcastToAllSubscribers() {
         return;
     }
 
+    const isHoliday = currentBroadcastStyle === "holiday";
     const sender = document.getElementById("broadcastSenderName")?.value || "Jewels by J";
-    const subject = document.getElementById("broadcastSubject")?.value || "The new piece is here.";
-    const snippet = document.getElementById("broadcastSnippet")?.value || "";
+    const subject = document.getElementById("broadcastSubject")?.value.trim() || (isHoliday ? "Warm wishes from Jewels by J." : "The new piece is here.");
+    const snippet = document.getElementById("broadcastSnippet")?.value.trim() || "";
     const message = document.getElementById("broadcastMessageBody")?.value || "";
-    const ctaText = document.getElementById("broadcastCtaText")?.value || "Order yours";
+    const showCtaCheckbox = document.getElementById("broadcastShowCta");
+    const showCta = showCtaCheckbox ? showCtaCheckbox.checked : !isHoliday;
+    const ctaText = showCta ? (document.getElementById("broadcastCtaText")?.value.trim() || (isHoliday ? "Visit the Studio" : "Order yours")) : "";
+    const greetingLabel = document.getElementById("broadcastGreetingLabel")?.value.trim() || "Season's Greetings";
+    const signOff = document.getElementById("broadcastSignOff")?.value.trim() || "With love & sparkle, Jerrilyn • Jewels by J";
+    const holidayTemplateId = (storeSettings?.emailjsHolidayTemplateId || "").trim();
 
     const storefrontUrl = resolvePublicStorefrontUrl();
+    const label = isHoliday ? "holiday greeting" : "VIP promo alert";
 
-    const confirmSend = confirm(`Are you sure you want to broadcast this VIP alert to the ${audience.length} selected recipient(s)?`);
+    const confirmSend = confirm(`Are you sure you want to send this ${label} to the ${audience.length} selected recipient(s)?`);
     if (!confirmSend) return;
 
     const statusBox = document.getElementById("broadcastStatusBox");
@@ -7072,7 +7350,7 @@ async function sendBroadcastToAllSubscribers() {
 
     if (statusBox) statusBox.style.display = "block";
     if (sendBtn) sendBtn.disabled = true;
-    if (logList) logList.innerHTML = `<div style="color:#64748b;">Initializing VIP broadcast engine for ${audience.length} selected recipient(s)...</div>`;
+    if (logList) logList.innerHTML = `<div style="color:#64748b;">Initializing ${label} dispatch for ${audience.length} selected recipient(s)...</div>`;
 
     let successCount = 0;
     const total = audience.length;
@@ -7083,22 +7361,38 @@ async function sendBroadcastToAllSubscribers() {
         if (statusCount) statusCount.textContent = `${pct}% (${i + 1}/${total})`;
         if (progressBar) progressBar.style.width = `${pct}%`;
 
-        // Build plain-text fallback body (no emojis, no spam triggers)
+        // Build plain-text fallback body matched to style
         const recipientFirstName = sub.name ? sub.name.split(" ")[0] : "there";
-        const emailContent = `Hi ${recipientFirstName},\n\n` +
-            `${subject}\n\n` +
-            `${snippet ? snippet + "\n\n" : ""}` +
-            `${message}\n\n` +
-            `View & Order: ${storefrontUrl}#shop\n` +
-            `WhatsApp: +233 59 325 2913\n\n` +
-            `---\n` +
-            `Jewels by J Studio, Accra, Ghana\n` +
-            `You are receiving this message because you signed up for updates from Jewels by J.\n` +
-            `To unsubscribe, reply with "Unsubscribe" or email mensahjerrilyn@gmail.com.`;
+        const emailContent = isHoliday
+            ? `Hi ${recipientFirstName},\n\n` +
+              `${greetingLabel}\n` +
+              `${subject}\n\n` +
+              `${snippet ? snippet + "\n\n" : ""}` +
+              `${message}\n\n` +
+              `${signOff}\n` +
+              `${showCta ? `\n${ctaText}: ${storefrontUrl}\n` : ""}` +
+              `---\n` +
+              `Jewels by J Studio, Accra, Ghana\n` +
+              `To unsubscribe, reply with "Unsubscribe" or email mensahjerrilyn@gmail.com.`
+            : `Hi ${recipientFirstName},\n\n` +
+              `${subject}\n\n` +
+              `${snippet ? snippet + "\n\n" : ""}` +
+              `${message}\n\n` +
+              `${showCta ? `View & Order: ${storefrontUrl}#shop\n` : ""}` +
+              `WhatsApp: +233 59 325 2913\n\n` +
+              `---\n` +
+              `Jewels by J Studio, Accra, Ghana\n` +
+              `You are receiving this message because you signed up for updates from Jewels by J.\n` +
+              `To unsubscribe, reply with "Unsubscribe" or email mensahjerrilyn@gmail.com.`;
 
         try {
-            await sendStoreEmail(subject, {
+            const payload = {
                 is_broadcast: true,
+                email_style: currentBroadcastStyle,
+                is_holiday: isHoliday,
+                greeting_label: isHoliday ? greetingLabel : "",
+                sign_off: isHoliday ? signOff : "",
+                show_cta: showCta,
                 to_email: sub.email,
                 recipient: sub.email,
                 to_name: sub.name || "there",
@@ -7112,12 +7406,16 @@ async function sendBroadcastToAllSubscribers() {
                 image_url: "", // VIP announcements are sent without an image
                 message_body: message,
                 cta_text: ctaText,
-                cta_url: `${storefrontUrl}#shop`,
+                cta_url: showCta ? (isHoliday ? storefrontUrl : `${storefrontUrl}#shop`) : "",
                 message: emailContent
-            });
+            };
+            if (isHoliday && holidayTemplateId) {
+                payload._template_id = holidayTemplateId;
+            }
+            await sendStoreEmail(subject, payload);
             successCount++;
             if (logList) {
-                logList.innerHTML += `<div style="color:#10b981;">✓ [${i+1}/${total}] Delivered alert to <strong>${escapeHTML(sub.email)}</strong> (${sub.name || 'Member'})</div>`;
+                logList.innerHTML += `<div style="color:#10b981;">✓ [${i+1}/${total}] Delivered ${label} to <strong>${escapeHTML(sub.email)}</strong> (${sub.name || 'Member'})</div>`;
                 logList.scrollTop = logList.scrollHeight;
             }
         } catch (err) {
@@ -7134,38 +7432,60 @@ async function sendBroadcastToAllSubscribers() {
     }
 
     if (statusTitle) {
-        statusTitle.innerHTML = `<i class="fa-solid fa-circle-check" style="color:#10b981; margin-right:6px;"></i> VIP Broadcast Completed!`;
+        statusTitle.innerHTML = `<i class="fa-solid fa-circle-check" style="color:#10b981; margin-right:6px;"></i> ${isHoliday ? "Holiday Greeting" : "VIP Broadcast"} Completed!`;
     }
     if (sendBtn) sendBtn.disabled = false;
 
-    showToast("Broadcast Complete! 📢", `Successfully dispatched alert to all ${successCount} selected subscriber(s).`);
+    showToast("Broadcast Complete! 📢", `Successfully dispatched ${label} to ${successCount} selected subscriber(s).`);
 }
 
 async function sendTestBroadcastToAdmin() {
+    const isHoliday = currentBroadcastStyle === "holiday";
     const adminEmail = storeSettings?.email || SITE_CONFIG.email || "mensahjerrilyn@gmail.com";
     const sender = document.getElementById("broadcastSenderName")?.value || "Jewels by J";
-    const subject = document.getElementById("broadcastSubject")?.value || "The new piece is here.";
-    const snippet = document.getElementById("broadcastSnippet")?.value || "";
+    const subject = document.getElementById("broadcastSubject")?.value.trim() || (isHoliday ? "Warm wishes from Jewels by J." : "The new piece is here.");
+    const snippet = document.getElementById("broadcastSnippet")?.value.trim() || "";
     const message = document.getElementById("broadcastMessageBody")?.value || "";
-    const ctaText = document.getElementById("broadcastCtaText")?.value || "Order yours";
+    const showCtaCheckbox = document.getElementById("broadcastShowCta");
+    const showCta = showCtaCheckbox ? showCtaCheckbox.checked : !isHoliday;
+    const ctaText = showCta ? (document.getElementById("broadcastCtaText")?.value.trim() || (isHoliday ? "Visit the Studio" : "Order yours")) : "";
+    const greetingLabel = document.getElementById("broadcastGreetingLabel")?.value.trim() || "Season's Greetings";
+    const signOff = document.getElementById("broadcastSignOff")?.value.trim() || "With love & sparkle, Jerrilyn • Jewels by J";
+    const holidayTemplateId = (storeSettings?.emailjsHolidayTemplateId || "").trim();
 
     const storefrontUrl = resolvePublicStorefrontUrl();
 
-    showToast("Sending Test...", `Sending preview to ${adminEmail}`);
+    showToast("Sending Test...", `Sending ${isHoliday ? "holiday greeting" : "promo"} preview to ${adminEmail}`);
 
-    const emailContent = `Hi Jerrilyn,\n\n` +
-        `Here is a preview of your upcoming broadcast:\n\n` +
-        `${subject}\n\n` +
-        `${snippet ? snippet + "\n\n" : ""}` +
-        `${message}\n\n` +
-        `View & Order: ${storefrontUrl}#shop\n` +
-        `WhatsApp: +233 59 325 2913\n\n` +
-        `---\n` +
-        `Jewels by J Studio, Accra, Ghana`;
+    const emailContent = isHoliday
+        ? `Hi Jerrilyn,\n\n` +
+          `Preview of your holiday greeting:\n\n` +
+          `${greetingLabel}\n` +
+          `${subject}\n\n` +
+          `${snippet ? snippet + "\n\n" : ""}` +
+          `${message}\n\n` +
+          `${signOff}\n` +
+          `${showCta ? `\n${ctaText}: ${storefrontUrl}\n` : ""}` +
+          `---\n` +
+          `Jewels by J Studio, Accra, Ghana`
+        : `Hi Jerrilyn,\n\n` +
+          `Here is a preview of your upcoming promo broadcast:\n\n` +
+          `${subject}\n\n` +
+          `${snippet ? snippet + "\n\n" : ""}` +
+          `${message}\n\n` +
+          `${showCta ? `View & Order: ${storefrontUrl}#shop\n` : ""}` +
+          `WhatsApp: +233 59 325 2913\n\n` +
+          `---\n` +
+          `Jewels by J Studio, Accra, Ghana`;
 
     try {
-        await sendStoreEmail(subject, {
+        const payload = {
             is_broadcast: true,
+            email_style: currentBroadcastStyle,
+            is_holiday: isHoliday,
+            greeting_label: isHoliday ? greetingLabel : "",
+            sign_off: isHoliday ? signOff : "",
+            show_cta: showCta,
             to_email: adminEmail,
             recipient: adminEmail,
             to_name: "Jerrilyn",
@@ -7179,15 +7499,22 @@ async function sendTestBroadcastToAdmin() {
             image_url: "", // VIP announcements are sent without an image
             message_body: message,
             cta_text: ctaText,
-            cta_url: `${storefrontUrl}#shop`,
+            cta_url: showCta ? (isHoliday ? storefrontUrl : `${storefrontUrl}#shop`) : "",
             message: emailContent
-        });
-        showToast("Test Email Delivered! ✅", `Check ${adminEmail} (and Promotions/Spam folder) for the VIP Announcement.`);
+        };
+        if (isHoliday && holidayTemplateId) {
+            payload._template_id = holidayTemplateId;
+        }
+        await sendStoreEmail(subject, payload);
+        showToast("Test Email Delivered! ✅", `Check ${adminEmail} for your ${isHoliday ? "Holiday Greeting" : "Sales Promo"} preview.`);
     } catch (e) {
         showToast("Notice", "Test dispatch completed.");
     }
 }
 
+window.setBroadcastStyle = setBroadcastStyle;
+window.copyHolidayEmailTemplate = copyHolidayEmailTemplate;
+window.saveBroadcastHolidayTemplateId = saveBroadcastHolidayTemplateId;
 window.switchAdminTab = switchAdminTab;
 window.renderAdminMessages = renderAdminMessages;
 window.filterAdminMessages = filterAdminMessages;

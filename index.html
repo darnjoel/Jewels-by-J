@@ -2165,12 +2165,27 @@
                                         <i class="fa-solid fa-sliders" style="color:var(--color-gold);"></i> 1. Compose Announcement
                                     </h4>
 
+                                    <!-- Broadcast Style Switcher: Sales Promo vs Holiday Wish -->
+                                    <div style="margin-bottom:14px;">
+                                        <label style="font-size:0.75rem; font-weight:600; color:var(--color-text-muted); display:block; margin-bottom:6px;">
+                                            Email Style:
+                                        </label>
+                                        <div class="broadcast-style-switch" role="tablist" aria-label="Broadcast email style">
+                                            <button type="button" class="broadcast-style-btn active" id="btnStylePromo" data-style="promo" onclick="setBroadcastStyle('promo')" role="tab" aria-selected="true">
+                                                <i class="fa-solid fa-tag"></i> Sales Promo / Drop
+                                            </button>
+                                            <button type="button" class="broadcast-style-btn" id="btnStyleHoliday" data-style="holiday" onclick="setBroadcastStyle('holiday')" role="tab" aria-selected="false">
+                                                <i class="fa-solid fa-champagne-glasses"></i> Holiday / Greeting Wish
+                                            </button>
+                                        </div>
+                                    </div>
+
                                     <!-- Quick Preset Template Buttons -->
                                     <div style="margin-bottom:16px;">
-                                        <label style="font-size:0.75rem; font-weight:600; color:var(--color-text-muted); display:block; margin-bottom:6px;">
-                                            Quick Apple-Style Presets:
+                                        <label id="broadcastPresetsLabel" style="font-size:0.75rem; font-weight:600; color:var(--color-text-muted); display:block; margin-bottom:6px;">
+                                            Quick Promo Presets:
                                         </label>
-                                        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                                        <div id="broadcastPromoPresets" style="display:flex; flex-wrap:wrap; gap:6px;">
                                             <button type="button" class="btn btn-outline btn-sm" onclick="applyBroadcastPreset('newArrival')" style="font-size:0.75rem; padding:5px 10px;">
                                                 🚀 New Arrival Alert
                                             </button>
@@ -2184,6 +2199,36 @@
                                                 💌 VIP Welcome
                                             </button>
                                         </div>
+                                        <div id="broadcastHolidayPresets" style="display:none; flex-wrap:wrap; gap:6px;">
+                                            <button type="button" class="btn btn-outline btn-sm" onclick="applyBroadcastPreset('newYear')" style="font-size:0.75rem; padding:5px 10px;">
+                                                🥂 New Year Wish
+                                            </button>
+                                            <button type="button" class="btn btn-outline btn-sm" onclick="applyBroadcastPreset('christmas')" style="font-size:0.75rem; padding:5px 10px;">
+                                                🎄 Christmas Wish
+                                            </button>
+                                            <button type="button" class="btn btn-outline btn-sm" onclick="applyBroadcastPreset('eid')" style="font-size:0.75rem; padding:5px 10px;">
+                                                🌙 Eid Mubarak
+                                            </button>
+                                            <button type="button" class="btn btn-outline btn-sm" onclick="applyBroadcastPreset('warmGreeting')" style="font-size:0.75rem; padding:5px 10px;">
+                                                💝 Appreciation Note
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Holiday-only Greeting Details -->
+                                    <div id="broadcastHolidayFields" style="display:none; margin-bottom:12px; padding:12px; background:#fffaf4; border:1px solid #ead8b8; border-radius:var(--radius-sm);">
+                                        <div class="form-field" style="margin-bottom:10px;">
+                                            <label for="broadcastGreetingLabel" style="font-size:0.75rem; font-weight:600; color:#8b6914; display:block; margin-bottom:4px;">
+                                                Greeting Label (above headline):
+                                            </label>
+                                            <input type="text" id="broadcastGreetingLabel" value="Season's Greetings" placeholder="e.g. Happy New Year, Merry Christmas" class="customizer-input-field" style="padding:7px 12px; font-size:0.84rem;" oninput="updateBroadcastPreview()">
+                                        </div>
+                                        <div class="form-field" style="margin-bottom:0;">
+                                            <label for="broadcastSignOff" style="font-size:0.75rem; font-weight:600; color:#8b6914; display:block; margin-bottom:4px;">
+                                                Warm Sign-Off:
+                                            </label>
+                                            <input type="text" id="broadcastSignOff" value="With love &amp; sparkle, Jerrilyn • Jewels by J" placeholder="e.g. Warmly, Jerrilyn" class="customizer-input-field" style="padding:7px 12px; font-size:0.84rem;" oninput="updateBroadcastPreview()">
+                                        </div>
                                     </div>
 
                                     <!-- Sender Display -->
@@ -2194,10 +2239,10 @@
                                         <input type="text" id="broadcastSenderName" value="Jewels by J" class="customizer-input-field" style="padding:8px 12px; font-size:0.86rem;" oninput="updateBroadcastPreview()">
                                     </div>
 
-                                    <!-- Subject Line (Apple Style) -->
+                                    <!-- Subject Line -->
                                     <div class="form-field" style="margin-bottom:12px;">
-                                        <label style="font-size:0.75rem; font-weight:600; color:var(--color-text-muted); display:block; margin-bottom:4px;">
-                                            Email Subject (Apple-Style Headline):
+                                        <label id="broadcastSubjectLabel" style="font-size:0.75rem; font-weight:600; color:var(--color-text-muted); display:block; margin-bottom:4px;">
+                                            Email Subject (Promo Headline):
                                         </label>
                                         <input type="text" id="broadcastSubject" value="The new Royal Crown Cuban is here." class="customizer-input-field" style="padding:8px 12px; font-size:0.86rem; font-weight:600;" oninput="updateBroadcastPreview()">
                                     </div>
@@ -2207,7 +2252,7 @@
                                         <label style="font-size:0.75rem; font-weight:600; color:var(--color-text-muted); display:block; margin-bottom:4px;">
                                             Inbox Snippet / Supporting Line:
                                         </label>
-                                        <input type="text" id="broadcastSnippet" value="Meet the newest handcrafted chain in 18k gold vermeil. Handcrafted by hand in Ghana." class="customizer-input-field" style="padding:8px 12px; font-size:0.84rem;" oninput="updateBroadcastPreview()">
+                                        <input type="text" id="broadcastSnippet" value="Meet the newest handcrafted chain in 18k gold vermeil. Handcrafted by hand in Ghana." placeholder="Optional short supporting line" class="customizer-input-field" style="padding:8px 12px; font-size:0.84rem;" oninput="updateBroadcastPreview()">
                                     </div>
 
                                     <!-- Featured Image / Brand Highlight Selection -->
@@ -2235,12 +2280,18 @@
                                         <textarea id="broadcastMessageBody" class="customizer-input-field" rows="4" style="padding:10px 12px; font-size:0.84rem; line-height:1.5;" oninput="updateBroadcastPreview()">Meet our newest piece fresh from the Accra studio. Handcrafted with luminous 18k gold plate and 925 sterling silver. Available in limited quantities with complimentary luxury packaging.</textarea>
                                     </div>
 
-                                    <!-- CTA Button Text -->
+                                    <!-- CTA Button Text (Optional for Holiday Wishes) -->
                                     <div class="form-field" style="margin-bottom:18px;">
-                                        <label style="font-size:0.75rem; font-weight:600; color:var(--color-text-muted); display:block; margin-bottom:4px;">
-                                            Call-to-Action Button Text:
-                                        </label>
-                                        <input type="text" id="broadcastCtaText" value="Order yours" class="customizer-input-field" style="padding:8px 12px; font-size:0.84rem;" oninput="updateBroadcastPreview()">
+                                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px; flex-wrap:wrap;">
+                                            <label for="broadcastCtaText" style="font-size:0.75rem; font-weight:600; color:var(--color-text-muted); margin:0;">
+                                                Call-to-Action Button Text:
+                                            </label>
+                                            <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.74rem; color:var(--color-text-muted); cursor:pointer; margin:0;">
+                                                <input type="checkbox" id="broadcastShowCta" checked onchange="updateBroadcastPreview()" style="accent-color:var(--color-gold);">
+                                                Include button in email
+                                            </label>
+                                        </div>
+                                        <input type="text" id="broadcastCtaText" value="Order yours" placeholder="e.g. Order yours" class="customizer-input-field" style="padding:8px 12px; font-size:0.84rem;" oninput="updateBroadcastPreview()">
                                     </div>
 
                                     <!-- Action Buttons -->
@@ -2253,34 +2304,46 @@
                                         </button>
                                     </div>
 
-                                    <!-- Apple-Style EmailJS Template Integration -->
+                                    <!-- EmailJS Template Integration (Promo & Holiday) -->
                                     <div style="margin-top:16px; padding:12px 14px; background:var(--color-surface-soft); border:1px dashed var(--color-border); border-radius:var(--radius-sm); font-size:0.78rem;">
                                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:6px;">
                                             <span style="font-weight:700; color:var(--color-black); display:flex; align-items:center; gap:5px;">
-                                                <i class="fa-solid fa-wand-magic-sparkles" style="color:var(--color-gold);"></i> Apple Announcement Template
+                                                <i class="fa-solid fa-wand-magic-sparkles" style="color:var(--color-gold);"></i> EmailJS Templates
                                             </span>
-                                            <button type="button" onclick="copyAppleEmailTemplate()" class="btn btn-outline" style="padding:3px 8px; font-size:0.72rem;">
-                                                <i class="fa-regular fa-copy"></i> Copy HTML
-                                            </button>
+                                            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                                <button type="button" onclick="copyAppleEmailTemplate()" class="btn btn-outline" style="padding:3px 8px; font-size:0.72rem;">
+                                                    <i class="fa-regular fa-copy"></i> Copy Promo HTML
+                                                </button>
+                                                <button type="button" onclick="copyHolidayEmailTemplate()" class="btn btn-outline" style="padding:3px 8px; font-size:0.72rem; border-color:#d8b878; color:#8b6914;">
+                                                    <i class="fa-regular fa-copy"></i> Copy Holiday HTML
+                                                </button>
+                                            </div>
                                         </div>
                                         <div style="color:var(--color-text-muted); line-height:1.4; font-size:0.73rem;">
-                                            To render the pure Apple-style card in customer inboxes with zero inquiry table headers, paste our HTML into an EmailJS template and enter the ID below (or in Store Settings):
+                                            Keep two separate EmailJS templates so holiday wishes render with a warm celebratory card while promos keep the clean product layout:
                                         </div>
-                                        <div style="margin-top:8px; display:flex; gap:6px;">
-                                            <input type="text" id="broadcastTemplateIdInput" value="template_atxjn5f" placeholder="VIP Broadcast Template ID (e.g. template_atxjn5f)" class="customizer-input-field" style="padding:6px 10px; font-size:0.76rem; flex:1;" onchange="saveBroadcastTemplateId(this.value)">
+                                        <div style="margin-top:8px; display:flex; gap:6px; align-items:center;">
+                                            <input type="text" id="broadcastTemplateIdInput" value="template_atxjn5f" placeholder="Sales Promo Template ID" class="customizer-input-field" style="padding:6px 10px; font-size:0.76rem; flex:1;" onchange="saveBroadcastTemplateId(this.value)">
                                             <button type="button" onclick="saveBroadcastTemplateId(document.getElementById('broadcastTemplateIdInput').value)" class="btn btn-outline" style="padding:6px 10px; font-size:0.74rem;">
-                                                Save
+                                                Save Promo
+                                            </button>
+                                        </div>
+                                        <div style="margin-top:6px; display:flex; gap:6px; align-items:center;">
+                                            <input type="text" id="broadcastHolidayTemplateIdInput" value="" placeholder="Holiday Greeting Template ID (optional)" class="customizer-input-field" style="padding:6px 10px; font-size:0.76rem; flex:1;" onchange="saveBroadcastHolidayTemplateId(this.value)">
+                                            <button type="button" onclick="saveBroadcastHolidayTemplateId(document.getElementById('broadcastHolidayTemplateIdInput').value)" class="btn btn-outline" style="padding:6px 10px; font-size:0.74rem;">
+                                                Save Holiday
                                             </button>
                                         </div>
                                     </div>
                                 </div>
 
-                                <!-- Right Column: Live Gmail & Apple-Style Card Preview (Scrollable & Responsive) -->
+                                <!-- Right Column: Live Gmail & Styled Card Preview (Scrollable & Responsive) -->
                                 <div style="min-width:0; width:100%;">
                                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
-                                        <h4 style="font-size:0.95rem; color:var(--color-black); margin:0; display:flex; align-items:center; gap:6px;">
-                                            <i class="fa-solid fa-eye" style="color:var(--color-gold);"></i> 2. Live Inbox Preview (Apple Style)
+                                        <h4 id="broadcastPreviewHeading" style="font-size:0.95rem; color:var(--color-black); margin:0; display:flex; align-items:center; gap:6px;">
+                                            <i class="fa-solid fa-eye" style="color:var(--color-gold);"></i> 2. Live Inbox Preview (Sales Promo)
                                         </h4>
+                                        <span id="broadcastPreviewBadge" class="broadcast-mode-pill is-promo">Promo Layout</span>
                                     </div>
 
                                     <!-- 2D Pan / Scroll Viewport (smooth movement left/right, up/down without visible scrollbars) -->
@@ -2305,37 +2368,49 @@
                                                 </div>
                                             </div>
 
-                                            <!-- Rendered Apple-Style Email Card Mockup -->
-                                            <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:12px; box-shadow:0 4px 16px rgba(0,0,0,0.06); padding:28px 24px; text-align:center; font-family:-apple-system,BlinkMacSystemFont,sans-serif; min-width:440px;">
-                                                <div style="font-size:0.76rem; font-weight:800; letter-spacing:3.5px; color:#1e293b; text-transform:uppercase; margin-bottom:18px;">
-                                                    JEWELS BY J
-                                                </div>
-                                                <h3 id="prevCardHeadline" style="font-family:var(--font-serif); font-size:1.85rem; font-weight:600; line-height:1.25; color:#0f172a; margin:0 0 10px; word-wrap:break-word; overflow-wrap:break-word; word-break:break-word;">
-                                                    The new Royal Crown Cuban is here.
-                                                </h3>
-                                                <p id="prevCardSubtitle" style="font-size:0.92rem; color:#64748b; line-height:1.55; margin:0 auto 18px; max-width:420px; word-wrap:break-word; overflow-wrap:break-word;">
-                                                    Meet the newest handcrafted chain in 18k gold vermeil. Handcrafted by hand in Ghana.
-                                                </p>
+                                            <!-- Rendered Styled Email Card Mockup (Promo vs Holiday Greeting) -->
+                                            <div id="prevBroadcastCard" class="broadcast-preview-card is-promo">
+                                                <div class="broadcast-card-inner">
+                                                    <div id="prevCardBrand" class="broadcast-card-brand">
+                                                        JEWELS BY J
+                                                    </div>
+                                                    <div id="prevCardHolidayEyebrow" class="broadcast-card-eyebrow" style="display:none;">
+                                                        ✦ Season's Greetings ✦
+                                                    </div>
+                                                    <h3 id="prevCardHeadline" class="broadcast-card-headline">
+                                                        The new Royal Crown Cuban is here.
+                                                    </h3>
+                                                    <div id="prevCardDivider" class="broadcast-card-divider" style="display:none;">
+                                                        <span></span><i class="fa-solid fa-star"></i><span></span>
+                                                    </div>
+                                                    <p id="prevCardSubtitle" class="broadcast-card-subtitle">
+                                                        Meet the newest handcrafted chain in 18k gold vermeil. Handcrafted by hand in Ghana.
+                                                    </p>
 
-                                                <!-- Featured Image -->
-                                                <div style="margin:0 auto 18px; max-width:280px; border-radius:10px; overflow:hidden; box-shadow:0 8px 20px rgba(0,0,0,0.08);">
-                                                    <img id="prevCardImg" src="https://iili.io/o9sFPna.jpg" alt="Featured Product" style="width:100%; height:220px; object-fit:cover; display:block;">
-                                                </div>
+                                                    <!-- Featured Image -->
+                                                    <div style="margin:0 auto 18px; max-width:280px; border-radius:10px; overflow:hidden; box-shadow:0 8px 20px rgba(0,0,0,0.08);">
+                                                        <img id="prevCardImg" src="https://iili.io/o9sFPna.jpg" alt="Featured Product" style="width:100%; height:220px; object-fit:cover; display:block;">
+                                                    </div>
 
-                                                <p id="prevCardBody" style="font-size:0.85rem; color:#475569; line-height:1.55; margin:0 auto 20px; max-width:420px; word-wrap:break-word; overflow-wrap:break-word;">
-                                                    Meet our newest piece fresh from the Accra studio. Handcrafted with luminous 18k gold plate and 925 sterling silver.
-                                                </p>
+                                                    <p id="prevCardBody" class="broadcast-card-body">
+                                                        Meet our newest piece fresh from the Accra studio. Handcrafted with luminous 18k gold plate and 925 sterling silver.
+                                                    </p>
 
-                                                <div>
-                                                    <a href="#shop" id="prevCardCtaBtn" style="display:inline-block; background:#0f172a; color:#ffffff; font-weight:600; font-size:0.86rem; padding:10px 28px; border-radius:24px; text-decoration:none;">
-                                                        Order yours
-                                                    </a>
-                                                </div>
+                                                    <p id="prevCardSignOff" class="broadcast-card-signoff" style="display:none;">
+                                                        With love &amp; sparkle, Jerrilyn • Jewels by J
+                                                    </p>
 
-                                                <div style="border-top:1px solid #f1f5f9; margin-top:24px; padding-top:16px; font-size:0.72rem; color:#94a3b8; line-height:1.6;">
-                                                    Jewels by J Studio • Accra, Ghana • WhatsApp: +233 59 325 2913<br>
-                                                    You received this exclusive alert because you are registered with Jewels by J.<br>
-                                                    <span style="text-decoration:underline; cursor:pointer;">Unsubscribe from VIP Alerts</span>
+                                                    <div id="prevCardCtaWrap">
+                                                        <a href="#shop" id="prevCardCtaBtn" class="broadcast-card-cta">
+                                                            Order yours
+                                                        </a>
+                                                    </div>
+
+                                                    <div id="prevCardFooter" class="broadcast-card-footer">
+                                                        Jewels by J Studio • Accra, Ghana • WhatsApp: +233 59 325 2913<br>
+                                                        You received this exclusive alert because you are registered with Jewels by J.<br>
+                                                        <span style="text-decoration:underline; cursor:pointer;">Unsubscribe from VIP Alerts</span>
+                                                    </div>
                                                 </div>
                                             </div>
 
