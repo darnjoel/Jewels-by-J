@@ -3022,14 +3022,17 @@ function initAuthSystem() {
             if (error) throw error;
             if (!data.user) throw new Error("Supabase did not create an account.");
             enrollSubscriber(email, name, "Registered Account");
-            if (data.session) applySupabaseUser(data.user);
+            if (data.session) {
+                applySupabaseUser(data.user);
+                showToast("Account Created", "Welcome to Jewels by J! You are now signed in.");
+            }
             showAuthFeedback(
                 "signupFeedbackBox",
                 "success",
                 "Account created",
                 data.session
-                    ? "Your account is ready."
-                    : "Check your email for the Supabase verification link, then sign in."
+                    ? "Your account is ready and you are signed in."
+                    : "Account created. Disable 'Confirm email' in Supabase Auth to sign in automatically without email verification."
             );
             setTimeout(() => {
                 closeAuthModal();
