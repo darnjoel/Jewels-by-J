@@ -2825,13 +2825,44 @@
                         <div class="auth-input-group">
                             <label for="signupPassword">Password</label>
                             <div class="auth-input-wrap" id="signupPasswordWrap">
-                                <input type="password" id="signupPassword" required
-                                    placeholder="Create a password (min. 6 chars)" autocomplete="new-password">
+                                <input type="password" id="signupPassword" required minlength="8"
+                                    placeholder="Create a password (min. 8 chars)" autocomplete="new-password">
                                 <button type="button" class="password-toggle-btn"
                                     aria-label="Toggle password visibility"
                                     onclick="togglePasswordVisibility('signupPassword', this)">
                                     <i class="fa-regular fa-eye"></i>
                                 </button>
+                            </div>
+                            <div class="pw-strength-box" id="signupPasswordGuide">
+                                <div class="pw-strength-header">
+                                    <span>Password Strength</span>
+                                    <strong class="pw-strength-badge is-weak" id="signupPwStrengthLabel">Weak</strong>
+                                </div>
+                                <div class="pw-strength-track">
+                                    <div class="pw-strength-fill is-weak" id="signupPwStrengthBar" style="width:0%;"></div>
+                                </div>
+                                <ul class="pw-req-list" aria-live="polite">
+                                    <li class="pw-req-item" id="pwReqLength">
+                                        <span class="pw-req-radio" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                                        <span>At least 8 characters</span>
+                                    </li>
+                                    <li class="pw-req-item" id="pwReqUpper">
+                                        <span class="pw-req-radio" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                                        <span>Uppercase letter (A–Z)</span>
+                                    </li>
+                                    <li class="pw-req-item" id="pwReqLower">
+                                        <span class="pw-req-radio" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                                        <span>Lowercase letter (a–z)</span>
+                                    </li>
+                                    <li class="pw-req-item" id="pwReqNumber">
+                                        <span class="pw-req-radio" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                                        <span>Number (0–9)</span>
+                                    </li>
+                                    <li class="pw-req-item" id="pwReqSpecial">
+                                        <span class="pw-req-radio" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                                        <span>Special character (!@#$%^&amp;*)</span>
+                                    </li>
+                                </ul>
                             </div>
                         </div>
                         <button type="submit" class="btn auth-submit-btn" id="signupSubmitBtn">

@@ -2843,6 +2843,7 @@ function initAuthSystem() {
     const closeBtn = document.getElementById("authCloseBtn");
     const loginForm = document.getElementById("loginForm");
     const signupForm = document.getElementById("signupForm");
+    const signupPasswordInput = document.getElementById("signupPassword");
     const forgotForm = document.getElementById("forgotPasswordForm");
     const recoveryForm = document.getElementById("passwordRecoveryForm");
     const navAuthBtn = document.getElementById("navAuthBtn");
@@ -2909,6 +2910,11 @@ function initAuthSystem() {
         }
     });
 
+    signupPasswordInput?.addEventListener("input", () => {
+        updateSignupPasswordUI(signupPasswordInput.value);
+    });
+    updateSignupPasswordUI("");
+
     signupForm?.addEventListener("submit", async event => {
         event.preventDefault();
         clearAuthFeedback();
@@ -2916,9 +2922,22 @@ function initAuthSystem() {
         const phone = document.getElementById("signupPhone")?.value.trim() || "";
         const email = document.getElementById("signupEmail")?.value.trim().toLowerCase() || "";
         const password = document.getElementById("signupPassword")?.value || "";
+        const pwCheck = evaluatePasswordStrength(password);
         const submit = document.getElementById("signupSubmitBtn");
-        if (name.length < 2 || !phone || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 6) {
-            showAuthFeedback("signupFeedbackBox", "error", "Check your details", "Enter your name, phone, valid email, and a password of at least 6 characters.");
+        if (name.length < 2 || !phone || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            showAuthFeedback("signupFeedbackBox", "error", "Check your details", "Enter your full name, phone number, and a valid email address.");
+            return;
+        }
+        if (!pwCheck.isValid) {
+            updateSignupPasswordUI(password);
+            document.getElementById("signupPasswordWrap")?.classList.add("has-error");
+            showAuthFeedback(
+                "signupFeedbackBox",
+                "error",
+                "Password too weak",
+                "Use at least 8 characters including uppercase, lowercase, a number, and a special character."
+            );
+            document.getElementById("signupPassword")?.focus();
             return;
         }
         if (!isSupabaseReady || !supabaseClient) {
@@ -2955,6 +2974,7 @@ function initAuthSystem() {
                 closeAuthModal();
                 if (data.session && !resumingCheckout) openWelcomeJoinModal(email);
                 signupForm.reset();
+                updateSignupPasswordUI("");
             }, 600);
         } catch (error) {
             console.error("Supabase sign-up failed:", error);
@@ -3018,6 +3038,67 @@ function initAuthSystem() {
             }
         }
     });
+}
+
+function evaluatePasswordStrength(password = "") {
+    const length = password.length >= 8;
+    const upper = /[A-Z]/.test(password);
+    const lower = /[a-z]/.test(password);
+    const number = /[0-9]/.test(password);
+    const special = /[^A-Za-z0-9]/.test(password);
+    const score = [length, upper, lower, number, special].filter(Boolean).length;
+    return {
+        length,
+        upper,
+        lower,
+        number,
+        special,
+        score,
+        isValid: score === 5,
+    };
+}
+
+function updateSignupPasswordUI(password = "") {
+    const result = evaluatePasswordStrength(password);
+    const rules = [
+        ["pwReqLength", result.length],
+        ["pwReqUpper", result.upper],
+        ["pwReqLower", result.lower],
+        ["pwReqNumber", result.number],
+        ["pwReqSpecial", result.special],
+    ];
+
+    for (const [id, met] of rules) {
+        document.getElementById(id)?.classList.toggle("met", met);
+    }
+
+    const labelEl = document.getElementById("signupPwStrengthLabel");
+    const barEl = document.getElementById("signupPwStrengthBar");
+
+    let statusText = "Weak";
+    let statusClass = "is-weak";
+    let pct = password.length ? Math.max(15, result.score * 20) : 0;
+
+    if (result.score === 5) {
+        statusText = "Strong";
+        statusClass = "is-strong";
+        pct = 100;
+    } else if (result.score === 4) {
+        statusText = "Good";
+        statusClass = "is-good";
+    } else if (result.score === 3) {
+        statusText = "Fair";
+        statusClass = "is-fair";
+    }
+
+    if (labelEl) {
+        labelEl.textContent = statusText;
+        labelEl.className = `pw-strength-badge ${statusClass}`;
+    }
+    if (barEl) {
+        barEl.style.width = `${pct}%`;
+        barEl.className = `pw-strength-fill ${statusClass}`;
+    }
 }
 
 function openAuthModal(initialTab = "login") {
