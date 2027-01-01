@@ -3519,6 +3519,61 @@ body.modal-open {
     transform: scale(1);
 }
 
+/* Admin OTP Password Change */
+.admin-otp-channel-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+@media (max-width: 520px) {
+    .admin-otp-channel-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.admin-otp-channel-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1.5px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: #ffffff;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.admin-otp-channel-card input[type="radio"] {
+    accent-color: var(--color-gold);
+    flex-shrink: 0;
+}
+
+.admin-otp-channel-card i {
+    color: var(--color-gold);
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+
+.admin-otp-channel-card strong {
+    display: block;
+    font-size: 0.82rem;
+    color: var(--color-black);
+}
+
+.admin-otp-channel-card span {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--color-text-muted);
+    word-break: break-all;
+}
+
+.admin-otp-channel-card.active {
+    border-color: var(--color-gold);
+    background: #fffaf2;
+    box-shadow: 0 2px 8px rgba(200, 149, 44, 0.12);
+}
+
 .auth-input-wrap.has-success input {
     border-color: #2e7d32 !important;
     background: #fafffa;

@@ -1898,31 +1898,115 @@
                                             </div>
                                         </div>
 
-                                        <!-- Supabase Authentication controls the owner password -->
+                                        <!-- Supabase Authentication controls the owner password with OTP verification -->
                                         <div
                                             style="background:#fff; border:1px solid var(--color-border); border-radius:var(--radius-lg); padding:24px; box-shadow:var(--shadow-sm);">
                                             <div
-                                                style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--color-border); padding-bottom:12px; margin-bottom:16px;">
+                                                style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--color-border); padding-bottom:12px; margin-bottom:16px; gap:10px; flex-wrap:wrap;">
                                                 <div>
                                                     <h4
                                                         style="font-size:1.05rem; color:var(--color-black); margin-bottom:2px;">
                                                         <i class="fa-solid fa-key"
                                                             style="color:var(--color-gold); margin-right:6px;"></i>
-                                                            Store-owner password
-                                                        </h4>
-                                                        <p style="font-size:0.78rem; color:var(--color-text-muted);">
-                                                            Passwords are managed by Supabase Authentication, never stored in browser settings.
-                                                        </p>
-                                                    </div>
-                                                    <span class="badge badge-gold"
-                                                        style="font-size:0.75rem; padding:4px 8px;">Supabase Auth</span>
+                                                        Change Admin Password (OTP Verified)
+                                                    </h4>
+                                                    <p style="font-size:0.78rem; color:var(--color-text-muted);">
+                                                        Request a one-time verification code via your admin email or phone before setting a new password.
+                                                    </p>
                                                 </div>
+                                                <span class="badge badge-gold"
+                                                    style="font-size:0.75rem; padding:4px 8px;">OTP Protected</span>
+                                            </div>
+
+                                            <div id="adminPwFeedbackBox" class="auth-feedback-box" style="display:none; margin-bottom:14px;" role="alert"></div>
+
+                                            <!-- Step 1: Choose OTP Channel -->
+                                            <div style="margin-bottom:14px;">
+                                                <label style="font-size:0.75rem; font-weight:600; color:var(--color-text-muted); display:block; margin-bottom:6px;">
+                                                    Send 6-Digit OTP To:
+                                                </label>
+                                                <div class="admin-otp-channel-grid">
+                                                    <label class="admin-otp-channel-card active" id="adminOtpCardEmail">
+                                                        <input type="radio" name="adminOtpChannel" value="email" checked onchange="setAdminOtpChannel('email')">
+                                                        <i class="fa-solid fa-envelope"></i>
+                                                        <div>
+                                                            <strong>Admin Email</strong>
+                                                            <span id="adminOtpEmailPreview">mensahjerrilyn@gmail.com</span>
+                                                        </div>
+                                                    </label>
+                                                    <label class="admin-otp-channel-card" id="adminOtpCardPhone">
+                                                        <input type="radio" name="adminOtpChannel" value="phone" onchange="setAdminOtpChannel('phone')">
+                                                        <i class="fa-solid fa-mobile-screen-button"></i>
+                                                        <div>
+                                                            <strong>Phone SMS</strong>
+                                                            <span>Requires SMS enabled</span>
+                                                        </div>
+                                                    </label>
+                                                </div>
+                                            </div>
+
+                                            <div id="adminOtpPhoneWrap" style="display:none; margin-bottom:12px;">
+                                                <label for="adminOtpPhoneInput" style="font-size:0.75rem; font-weight:600; color:var(--color-text-muted); display:block; margin-bottom:4px;">
+                                                    Admin Phone Number (with country code)
+                                                </label>
+                                                <input type="tel" id="adminOtpPhoneInput" class="customizer-input-field"
+                                                    placeholder="e.g. +233593252913" value="+233593252913" style="padding:8px 12px; font-size:0.85rem;">
+                                            </div>
+
+                                            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+                                                <button type="button" class="btn btn-primary btn-sm" id="btnSendAdminOtp"
+                                                    onclick="sendAdminPasswordOtp()">
+                                                    <i class="fa-solid fa-shield-halved"></i> Send OTP Code
+                                                </button>
                                                 <button type="button" class="btn btn-outline btn-sm"
                                                     onclick="sendCurrentUserPasswordReset()">
-                                                    <i class="fa-solid fa-envelope"></i> Send password reset email
+                                                    <i class="fa-regular fa-envelope"></i> Email Reset Link Instead
                                                 </button>
                                             </div>
-                                    </div>
+
+                                            <!-- Step 2: Enter OTP + New Password -->
+                                            <form id="adminOtpPasswordForm" onsubmit="verifyAdminOtpAndChangePassword(event)" style="display:none; border-top:1px dashed var(--color-border); padding-top:16px; margin-top:6px;">
+                                                <div style="margin-bottom:12px;">
+                                                    <label for="adminOtpCodeInput" style="font-size:0.75rem; font-weight:600; color:var(--color-black); display:block; margin-bottom:4px;">
+                                                        6-Digit OTP Code
+                                                    </label>
+                                                    <input type="text" id="adminOtpCodeInput" inputmode="numeric" maxlength="8" required
+                                                        placeholder="Enter the code sent to you" class="customizer-input-field"
+                                                        style="padding:9px 12px; font-size:0.92rem; letter-spacing:2px; font-weight:600;">
+                                                </div>
+                                                <div style="margin-bottom:12px;">
+                                                    <label for="adminNewPasswordInput" style="font-size:0.75rem; font-weight:600; color:var(--color-black); display:block; margin-bottom:4px;">
+                                                        New Password (min. 8 chars, upper, lower, number &amp; symbol)
+                                                    </label>
+                                                    <div class="auth-input-wrap">
+                                                        <input type="password" id="adminNewPasswordInput" required minlength="8"
+                                                            autocomplete="new-password" placeholder="Create a strong new password">
+                                                        <button type="button" class="password-toggle-btn"
+                                                            aria-label="Toggle password visibility"
+                                                            onclick="togglePasswordVisibility('adminNewPasswordInput', this)">
+                                                            <i class="fa-regular fa-eye"></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                <div style="margin-bottom:14px;">
+                                                    <label for="adminNewPasswordConfirmInput" style="font-size:0.75rem; font-weight:600; color:var(--color-black); display:block; margin-bottom:4px;">
+                                                        Confirm New Password
+                                                    </label>
+                                                    <div class="auth-input-wrap">
+                                                        <input type="password" id="adminNewPasswordConfirmInput" required minlength="8"
+                                                            autocomplete="new-password" placeholder="Re-enter new password">
+                                                        <button type="button" class="password-toggle-btn"
+                                                            aria-label="Toggle password visibility"
+                                                            onclick="togglePasswordVisibility('adminNewPasswordConfirmInput', this)">
+                                                            <i class="fa-regular fa-eye"></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                <button type="submit" class="btn btn-primary btn-sm" id="btnVerifyAdminOtp">
+                                                    <i class="fa-solid fa-check"></i> Verify OTP &amp; Update Password
+                                                </button>
+                                            </form>
+                                        </div>
 
                                     <!-- Column 2: Theme, Font Size & Preferences -->
                                     <div

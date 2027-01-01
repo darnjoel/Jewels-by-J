@@ -616,7 +616,6 @@ document.addEventListener("DOMContentLoaded", () => {
     initHeaderSearch();
     initShop();
     initWishlist();
-    initClientCam();
     initCartDrawer();
     initQuickViewModal();
     initSupabase();
@@ -1028,9 +1027,12 @@ function navigateTo(sectionId) {
         link.classList.toggle("active", link.dataset.nav === sectionId);
     });
 
-    // Pause any active videos when navigating away from Client Cam
-    if (sectionId !== "cam") {
-        document.querySelectorAll("#section-cam video").forEach(v => v.pause());
+    // Pause any active videos when navigating away from Client Cam; lazy-init when opening
+    if (sectionId === "cam") {
+        initClientCam();
+        resumeVisibleClientCamVideos();
+    } else {
+        pauseAllClientCamVideos();
     }
 
     if (sectionId === "track") {
@@ -1809,19 +1811,56 @@ function updateWishlistUI() {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// CLIENT CAM (VIDEO SOCIAL PROOF) & LIGHTBOX
+// CLIENT CAM (VIDEO SOCIAL PROOF) & LIGHTBOX — LAZY VIEWPORT LOADING
 // ═══════════════════════════════════════════════════════════════════════════
+let clientCamInitialized = false;
+let clientCamObserver = null;
+
+function loadClientCamVideo(video) {
+    if (!video || video.dataset.loaded === "true") return;
+    const src = video.dataset.src;
+    if (!src) return;
+
+    const mp4 = document.createElement("source");
+    mp4.src = src;
+    mp4.type = src.toLowerCase().endsWith(".mov") ? "video/quicktime" : "video/mp4";
+    video.appendChild(mp4);
+    video.preload = "metadata";
+    video.dataset.loaded = "true";
+    video.load();
+}
+
+function pauseAllClientCamVideos() {
+    document.querySelectorAll("#section-cam video").forEach(v => {
+        if (!v.paused) v.pause();
+    });
+}
+
+function resumeVisibleClientCamVideos() {
+    if (!document.getElementById("section-cam")?.classList.contains("active")) return;
+    document.querySelectorAll("#clientCamGrid .cam-card").forEach(card => {
+        const rect = card.getBoundingClientRect();
+        const inView = rect.bottom > 0 && rect.top < window.innerHeight;
+        const video = card.querySelector("video");
+        if (!video) return;
+        if (inView) {
+            loadClientCamVideo(video);
+            video.play().catch(() => {});
+        } else if (!video.paused) {
+            video.pause();
+        }
+    });
+}
+
 function initClientCam() {
     const grid = document.getElementById("clientCamGrid");
-    if (!grid) return;
+    if (!grid || clientCamInitialized) return;
+    clientCamInitialized = true;
 
     grid.innerHTML = CLIENT_VIDEOS.map(v => `
         <div class="cam-card">
             <div class="cam-video-wrap" onclick="openVideoLightbox('${v.video}', '${escapeHTML(v.title)}')">
-                <video autoplay loop muted playsinline preload="metadata">
-                    <source src="${v.video}" type="video/mp4">
-                    <source src="${v.video}" type="video/quicktime">
-                </video>
+                <video loop muted playsinline preload="none" data-src="${v.video}"></video>
                 <div class="cam-overlay-play">
                     <i class="fa-solid fa-play"></i>
                 </div>
@@ -1832,6 +1871,26 @@ function initClientCam() {
             </div>
         </div>
     `).join("");
+
+    if ("IntersectionObserver" in window) {
+        clientCamObserver = new IntersectionObserver((entries) => {
+            const isCamActive = document.getElementById("section-cam")?.classList.contains("active");
+            entries.forEach(entry => {
+                const video = entry.target.querySelector("video");
+                if (!video) return;
+                if (entry.isIntersecting && isCamActive) {
+                    loadClientCamVideo(video);
+                    video.play().catch(() => {});
+                } else if (!video.paused) {
+                    video.pause();
+                }
+            });
+        }, { rootMargin: "120px 0px", threshold: 0.15 });
+
+        grid.querySelectorAll(".cam-card").forEach(card => clientCamObserver.observe(card));
+    } else {
+        grid.querySelectorAll("video").forEach(v => loadClientCamVideo(v));
+    }
 }
 
 function initLightbox() {
@@ -1851,6 +1910,7 @@ function initLightbox() {
 }
 
 function openVideoLightbox(videoSrc, title) {
+    pauseAllClientCamVideos();
     const body = document.getElementById("lightboxBody");
     const modal = document.getElementById("generalLightboxModal");
     if (!body || !modal) return;
@@ -1878,6 +1938,7 @@ function closeLightbox() {
 
     modal.classList.remove("active");
     document.body.style.overflow = "";
+    resumeVisibleClientCamVideos();
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -3304,6 +3365,169 @@ async function sendCurrentUserPasswordReset() {
     } catch (error) {
         console.error("Could not send Supabase password reset:", error);
         showToast("Reset email failed", formatPasswordResetError(error));
+    }
+}
+
+// ── Admin Dashboard OTP-Verified Password Change ──
+let adminOtpChannel = "email";
+let adminOtpTarget = "";
+let adminOtpCooldownTimer = null;
+
+function setAdminOtpChannel(channel) {
+    adminOtpChannel = channel === "phone" ? "phone" : "email";
+    const emailCard = document.getElementById("adminOtpCardEmail");
+    const phoneCard = document.getElementById("adminOtpCardPhone");
+    const phoneWrap = document.getElementById("adminOtpPhoneWrap");
+    if (emailCard) emailCard.classList.toggle("active", adminOtpChannel === "email");
+    if (phoneCard) phoneCard.classList.toggle("active", adminOtpChannel === "phone");
+    if (phoneWrap) phoneWrap.style.display = adminOtpChannel === "phone" ? "block" : "none";
+}
+
+function showAdminPwFeedback(type, title, message) {
+    showAuthFeedback("adminPwFeedbackBox", type, title, message);
+}
+
+function startAdminOtpCooldown(seconds = 60) {
+    const btn = document.getElementById("btnSendAdminOtp");
+    if (!btn) return;
+    if (adminOtpCooldownTimer) clearInterval(adminOtpCooldownTimer);
+    let remaining = seconds;
+    btn.disabled = true;
+    btn.innerHTML = `<i class="fa-solid fa-clock"></i> Resend OTP (${remaining}s)`;
+    adminOtpCooldownTimer = setInterval(() => {
+        remaining--;
+        if (remaining <= 0) {
+            clearInterval(adminOtpCooldownTimer);
+            adminOtpCooldownTimer = null;
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Send OTP Code';
+        } else {
+            btn.innerHTML = `<i class="fa-solid fa-clock"></i> Resend OTP (${remaining}s)`;
+        }
+    }, 1000);
+}
+
+async function sendAdminPasswordOtp() {
+    if (!isAdminUser() || !currentUser || !supabaseClient || !isSupabaseReady) {
+        showAdminPwFeedback("error", "Admin Sign-in Required", "Sign in as the verified store administrator first.");
+        return;
+    }
+
+    const btn = document.getElementById("btnSendAdminOtp");
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Sending OTP...';
+    }
+
+    try {
+        if (adminOtpChannel === "phone") {
+            const rawPhone = document.getElementById("adminOtpPhoneInput")?.value.trim() || "";
+            const normalized = rawPhone.replace(/[\s-]/g, "");
+            if (!/^\+\d{9,15}$/.test(normalized)) {
+                throw new Error("Enter a valid phone number with country code (e.g. +233593252913).");
+            }
+            const { error } = await supabaseClient.auth.signInWithOtp({
+                phone: normalized,
+                options: { shouldCreateUser: false },
+            });
+            if (error) throw error;
+            adminOtpTarget = normalized;
+            showAdminPwFeedback("success", "SMS OTP Sent", `A 6-digit verification code was sent to ${normalized}.`);
+        } else {
+            const email = currentUser.email;
+            const { error } = await supabaseClient.auth.signInWithOtp({
+                email,
+                options: { shouldCreateUser: false },
+            });
+            if (error) throw error;
+            adminOtpTarget = email;
+            showAdminPwFeedback("success", "Email OTP Sent", `A 6-digit verification code was sent to ${email}. Check your inbox (or spam) and enter it below.`);
+        }
+
+        const form = document.getElementById("adminOtpPasswordForm");
+        if (form) form.style.display = "block";
+        document.getElementById("adminOtpCodeInput")?.focus();
+        startAdminOtpCooldown(60);
+    } catch (error) {
+        console.error("Admin OTP send failed:", error);
+        const msg = /phone provider|sms|unsupported/i.test(error?.message || "")
+            ? "SMS OTP is not configured in Supabase Authentication yet. Select Admin Email above to receive your OTP code."
+            : formatPasswordResetError(error);
+        showAdminPwFeedback("error", "Could not send OTP", msg);
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Send OTP Code';
+        }
+    }
+}
+
+async function verifyAdminOtpAndChangePassword(event) {
+    event.preventDefault();
+    if (!isAdminUser() || !currentUser || !supabaseClient || !isSupabaseReady) {
+        showAdminPwFeedback("error", "Admin Sign-in Required", "Sign in as the verified store administrator first.");
+        return;
+    }
+
+    const otpCode = (document.getElementById("adminOtpCodeInput")?.value || "").trim();
+    const newPassword = document.getElementById("adminNewPasswordInput")?.value || "";
+    const confirmPassword = document.getElementById("adminNewPasswordConfirmInput")?.value || "";
+    const submitBtn = document.getElementById("btnVerifyAdminOtp");
+
+    if (!/^\d{6,8}$/.test(otpCode)) {
+        showAdminPwFeedback("error", "Invalid OTP", "Enter the 6-digit verification code sent to you.");
+        document.getElementById("adminOtpCodeInput")?.focus();
+        return;
+    }
+    if (!evaluatePasswordStrength(newPassword).isValid) {
+        showAdminPwFeedback("error", "Weak Password", "Use at least 8 characters with uppercase, lowercase, a number, and a special character.");
+        document.getElementById("adminNewPasswordInput")?.focus();
+        return;
+    }
+    if (newPassword !== confirmPassword) {
+        showAdminPwFeedback("error", "Passwords Do Not Match", "Re-enter the exact same new password in both fields.");
+        document.getElementById("adminNewPasswordConfirmInput")?.focus();
+        return;
+    }
+
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Verifying OTP...';
+    }
+
+    try {
+        const target = adminOtpTarget || (adminOtpChannel === "phone"
+            ? (document.getElementById("adminOtpPhoneInput")?.value.trim().replace(/[\s-]/g, "") || "")
+            : currentUser.email);
+
+        const verifyPayload = adminOtpChannel === "phone"
+            ? { phone: target, token: otpCode, type: "sms" }
+            : { email: target, token: otpCode, type: "email" };
+
+        const { error: otpError } = await supabaseClient.auth.verifyOtp(verifyPayload);
+        if (otpError) throw otpError;
+
+        const { data, error: updateError } = await supabaseClient.auth.updateUser({
+            password: newPassword,
+        });
+        if (updateError) throw updateError;
+        if (data?.user) applySupabaseUser(data.user);
+
+        document.getElementById("adminOtpPasswordForm")?.reset();
+        const form = document.getElementById("adminOtpPasswordForm");
+        if (form) form.style.display = "none";
+        showAdminPwFeedback("success", "Password Updated", "Your admin password was verified via OTP and updated securely.");
+        showToast("Admin Password Updated", "Your new password is active.");
+    } catch (error) {
+        console.error("Admin OTP password update failed:", error);
+        const msg = /expired|invalid|token/i.test(error?.message || "")
+            ? "That OTP code is invalid or expired. Request a new code and try again."
+            : error?.message || "Could not verify OTP or update password.";
+        showAdminPwFeedback("error", "Verification Failed", msg);
+    } finally {
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="fa-solid fa-check"></i> Verify OTP &amp; Update Password';
+        }
     }
 }
 
@@ -5343,6 +5567,8 @@ function initAdminPortal() {
     const setEjKey = document.getElementById("settingEmailjsPublicKey");
 
     const activeEmail = storeSettings.email || SITE_CONFIG.email;
+    const otpEmailPreview = document.getElementById("adminOtpEmailPreview");
+    if (otpEmailPreview) otpEmailPreview.textContent = currentUser?.email || activeEmail;
     if (setWa) setWa.value = storeSettings.whatsappNumber || SITE_CONFIG.whatsappNumber;
     if (setEmail) setEmail.value = activeEmail;
     if (setFree) setFree.value = storeSettings.freeDeliveryThreshold || SITE_CONFIG.freeDeliveryThreshold;
@@ -7763,6 +7989,9 @@ async function sendTestBroadcastToAdmin() {
     }
 }
 
+window.setAdminOtpChannel = setAdminOtpChannel;
+window.sendAdminPasswordOtp = sendAdminPasswordOtp;
+window.verifyAdminOtpAndChangePassword = verifyAdminOtpAndChangePassword;
 window.saveCustomBasePriceFromAdmin = saveCustomBasePriceFromAdmin;
 window.setBroadcastStyle = setBroadcastStyle;
 window.copyHolidayEmailTemplate = copyHolidayEmailTemplate;
