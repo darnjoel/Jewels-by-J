@@ -57,8 +57,8 @@ test("server-side totals ignore browser-supplied prices and product names", () =
     items: [{ id: "p1", option: '18"', qty: 2, price: 0, title: "tampered" }],
   });
 
-  assert.equal(checkout.subtotal, 760);
-  assert.equal(checkout.subtotalPesewas, 76000);
+  assert.equal(checkout.subtotal, 120);
+  assert.equal(checkout.subtotalPesewas, 12000);
   assert.equal(checkout.items[0].title, PRODUCTS.p1.title);
 });
 

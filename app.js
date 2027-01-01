@@ -36,7 +36,7 @@ const INITIAL_PRODUCTS = [
         title: "Jerrilyn Duo Butterfly Nameplates",
         category: "necklaces",
         categoryName: "Nameplate Necklaces",
-        price: 380,
+        price: 60,
         originalPrice: null,
         badge: "Bestseller",
         badgeType: "bestseller",
@@ -51,7 +51,7 @@ const INITIAL_PRODUCTS = [
         title: "Moesha Royal Rose Cuban Nameplate",
         category: "necklaces",
         categoryName: "Nameplate Necklaces",
-        price: 420,
+        price: 60,
         originalPrice: null,
         badge: "Bestseller",
         badgeType: "bestseller",
@@ -66,7 +66,7 @@ const INITIAL_PRODUCTS = [
         title: "Custom Butterfly Trio Nameplates",
         category: "necklaces",
         categoryName: "Nameplate Necklaces",
-        price: 450,
+        price: 60,
         originalPrice: null,
         badge: "New",
         badgeType: "sale",
@@ -81,7 +81,7 @@ const INITIAL_PRODUCTS = [
         title: "Kimberly Signature Script Necklace",
         category: "necklaces",
         categoryName: "Nameplate Necklaces",
-        price: 320,
+        price: 60,
         originalPrice: null,
         badge: "Classic",
         badgeType: "custom",
@@ -96,7 +96,7 @@ const INITIAL_PRODUCTS = [
         title: "Regina Butterfly Charm Script Necklace",
         category: "necklaces",
         categoryName: "Nameplate Necklaces",
-        price: 340,
+        price: 60,
         originalPrice: null,
         badge: "Popular",
         badgeType: "bestseller",
@@ -111,10 +111,10 @@ const INITIAL_PRODUCTS = [
         title: "Golden Initial 'A' Pendant",
         category: "necklaces",
         categoryName: "Initial Pendants",
-        price: 280,
-        originalPrice: 320,
-        badge: "Sale",
-        badgeType: "sale",
+        price: 60,
+        originalPrice: null,
+        badge: "Popular",
+        badgeType: "bestseller",
         img: "images/A1.jpg",
         metal: "14k Gold Vermeil / Cable Chain",
         options: ["16\"", "18\""],
@@ -126,7 +126,7 @@ const INITIAL_PRODUCTS = [
         title: "Butterfly Monogram Initial Pendant",
         category: "necklaces",
         categoryName: "Initial Pendants",
-        price: 310,
+        price: 60,
         originalPrice: null,
         badge: "New",
         badgeType: "sale",
@@ -141,7 +141,7 @@ const INITIAL_PRODUCTS = [
         title: "Selorm Custom Silver Cuban ID Bracelet",
         category: "bracelets",
         categoryName: "Bracelets & Bangles",
-        price: 390,
+        price: 60,
         originalPrice: null,
         badge: "Bestseller",
         badgeType: "bestseller",
@@ -156,7 +156,7 @@ const INITIAL_PRODUCTS = [
         title: "Dual Initial Gold Figaro Bracelet",
         category: "bracelets",
         categoryName: "Bracelets & Bangles",
-        price: 360,
+        price: 60,
         originalPrice: null,
         badge: "Popular",
         badgeType: "bestseller",
@@ -171,7 +171,7 @@ const INITIAL_PRODUCTS = [
         title: "Custom Nameplate Gold Rope Chain Bracelet",
         category: "bracelets",
         categoryName: "Bracelets & Bangles",
-        price: 380,
+        price: 60,
         originalPrice: null,
         badge: "Custom",
         badgeType: "custom",
@@ -186,7 +186,7 @@ const INITIAL_PRODUCTS = [
         title: "Butterfly Charm Duo Gold ID Bracelet",
         category: "bracelets",
         categoryName: "Bracelets & Bangles",
-        price: 350,
+        price: 60,
         originalPrice: null,
         badge: "New",
         badgeType: "sale",
@@ -231,7 +231,7 @@ const INITIAL_PRODUCTS = [
         title: "Empress Golden Heart Charm Necklace",
         category: "necklaces",
         categoryName: "Nameplate Necklaces",
-        price: 330,
+        price: 60,
         originalPrice: null,
         badge: "Romantic",
         badgeType: "sale",
@@ -246,7 +246,7 @@ const INITIAL_PRODUCTS = [
         title: "Nam Personalized Script Pendant",
         category: "necklaces",
         categoryName: "Nameplate Necklaces",
-        price: 340,
+        price: 60,
         originalPrice: null,
         badge: "Custom",
         badgeType: "custom",
@@ -261,7 +261,7 @@ const INITIAL_PRODUCTS = [
         title: "Jan Dual Tone Custom Script Necklace",
         category: "necklaces",
         categoryName: "Nameplate Necklaces",
-        price: 370,
+        price: 60,
         originalPrice: null,
         badge: "Dual Tone",
         badgeType: "bestseller",
@@ -276,7 +276,7 @@ const INITIAL_PRODUCTS = [
         title: "Golden Brilliance Signature Cuban Chain",
         category: "necklaces",
         categoryName: "Chains & Pendants",
-        price: 460,
+        price: 60,
         originalPrice: null,
         badge: "Bold",
         badgeType: "bestseller",
@@ -291,7 +291,7 @@ const INITIAL_PRODUCTS = [
         title: "Bet Custom Script Fine Chain",
         category: "necklaces",
         categoryName: "Nameplate Necklaces",
-        price: 310,
+        price: 60,
         originalPrice: null,
         badge: "Custom",
         badgeType: "custom",
@@ -306,7 +306,7 @@ const INITIAL_PRODUCTS = [
         title: "Empress Regal Monogram Chain",
         category: "necklaces",
         categoryName: "Initial Pendants",
-        price: 350,
+        price: 60,
         originalPrice: null,
         badge: "Signature",
         badgeType: "bestseller",
@@ -321,8 +321,8 @@ const INITIAL_PRODUCTS = [
         title: "New Arrival Signature Collection",
         category: "necklaces",
         categoryName: "Curated Sets",
-        price: 395,
-        originalPrice: 450,
+        price: 60,
+        originalPrice: null,
         badge: "New Drop",
         badgeType: "sale",
         img: "images/new1.jpg",
@@ -336,7 +336,7 @@ const INITIAL_PRODUCTS = [
         title: "Cat Initial Gold Layered Pendant",
         category: "necklaces",
         categoryName: "Initial Pendants",
-        price: 290,
+        price: 60,
         originalPrice: null,
         badge: "Dainty",
         badgeType: "custom",
@@ -369,10 +369,20 @@ const CLIENT_VIDEOS = [
 ];
 
 // ── Complete Product Catalog (Dynamic Storage Support — Feature #1 & #8) ──
+const CATALOG_VERSION = "2027-01-01-v1";
 let storeProducts = JSON.parse(localStorage.getItem("j_products") || "null");
 if (!storeProducts || !storeProducts.length) {
     storeProducts = INITIAL_PRODUCTS.slice();
     localStorage.setItem("j_products", JSON.stringify(storeProducts));
+    localStorage.setItem("j_catalog_version", CATALOG_VERSION);
+} else if (localStorage.getItem("j_catalog_version") !== CATALOG_VERSION) {
+    const baseById = new Map(INITIAL_PRODUCTS.map(p => [p.id, p]));
+    storeProducts = storeProducts.map(p => {
+        const base = baseById.get(p.id);
+        return base ? { ...p, price: base.price, originalPrice: base.originalPrice, badge: base.badge, badgeType: base.badgeType } : p;
+    });
+    localStorage.setItem("j_products", JSON.stringify(storeProducts));
+    localStorage.setItem("j_catalog_version", CATALOG_VERSION);
 }
 // Normalize stock availability status on all products
 storeProducts.forEach(p => {
