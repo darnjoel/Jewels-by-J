@@ -4084,7 +4084,7 @@ function processPaystackPayment() {
         }).finally(() => {
             if (payButton && !checkoutState.pendingPaymentReference) {
                 payButton.disabled = false;
-                payButton.innerHTML = `<i class="fa-solid fa-lock"></i> Pay ${SITE_CONFIG.currency} ${checkoutState.grandTotal.toFixed(2)} Securely`;
+                payButton.innerHTML = `<i class="fa-solid fa-lock"></i> Pay <span id="paystackPayBtnAmount">${SITE_CONFIG.currency} ${checkoutState.grandTotal.toFixed(2)}</span> Securely`;
             }
         });
     } catch (error) {
@@ -4092,7 +4092,7 @@ function processPaystackPayment() {
         showToast("Secure Checkout Unavailable", error.message);
         if (payButton) {
             payButton.disabled = false;
-            payButton.innerHTML = `<i class="fa-solid fa-lock"></i> Pay ${SITE_CONFIG.currency} ${checkoutState.grandTotal.toFixed(2)} Securely`;
+            payButton.innerHTML = `<i class="fa-solid fa-lock"></i> Pay <span id="paystackPayBtnAmount">${SITE_CONFIG.currency} ${checkoutState.grandTotal.toFixed(2)}</span> Securely`;
         }
     }
 }
