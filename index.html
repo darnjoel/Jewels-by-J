@@ -1408,6 +1408,9 @@
                             <button class="admin-tab-btn" id="admTabBtnReviews" onclick="switchAdminTab('reviews')">
                                 <i class="fa-solid fa-star"></i> Customer Reviews (<span id="admTabReviewsCount">3</span>)
                             </button>
+                            <button class="admin-tab-btn" id="admTabBtnVideos" onclick="switchAdminTab('videos')">
+                                <i class="fa-solid fa-video"></i> Client Cam (<span id="admTabVideosCount">16</span>)
+                            </button>
                             <button class="admin-tab-btn" id="admTabBtnSettings" onclick="switchAdminTab('settings')">
                                 <i class="fa-solid fa-gear"></i> Store Settings
                             </button>
@@ -2549,6 +2552,71 @@
                                 </div>
                             </div>
 
+                        </div>
+
+                        <!-- TAB: CLIENT CAM VIDEOS MANAGEMENT -->
+                        <div class="admin-tab-content" id="admTabContentVideos" style="display:none;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:12px;">
+                                <div>
+                                    <h3 style="font-size:1.15rem; color:var(--color-black);">Live Client Cam Videos</h3>
+                                    <p style="font-size:0.8rem; color:var(--color-text-muted);">Add new client videos (upload a file or paste a video link) and remove old ones from the live Client Cam page.</p>
+                                </div>
+                                <button type="button" class="btn btn-outline btn-sm" onclick="resetClientVideosToDefault()">
+                                    <i class="fa-solid fa-rotate-left"></i> Reset to Default Videos
+                                </button>
+                            </div>
+
+                            <!-- Add Video Form -->
+                            <form id="adminAddVideoForm" onsubmit="addAdminClientVideo(event)"
+                                style="background:var(--color-surface-soft); border:1px solid var(--color-border); border-radius:var(--radius-md); padding:18px; margin-bottom:22px;">
+                                <h4 style="font-size:0.95rem; color:var(--color-black); margin-bottom:12px;">
+                                    <i class="fa-solid fa-circle-plus" style="color:var(--color-gold); margin-right:6px;"></i> Add New Client Video
+                                </h4>
+                                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:12px;">
+                                    <div>
+                                        <label for="admVideoTitle" style="font-size:0.76rem; font-weight:600; color:var(--color-text-muted); display:block; margin-bottom:4px;">Video Title *</label>
+                                        <input type="text" id="admVideoTitle" required placeholder="e.g. Ama's Custom Nameplate Unboxing" class="customizer-input-field" style="padding:8px 12px; font-size:0.85rem;">
+                                    </div>
+                                    <div>
+                                        <label for="admVideoTag" style="font-size:0.76rem; font-weight:600; color:var(--color-text-muted); display:block; margin-bottom:4px;">Tag / Category</label>
+                                        <input type="text" id="admVideoTag" placeholder="e.g. Client Unboxing" value="Client Cam" class="customizer-input-field" style="padding:8px 12px; font-size:0.85rem;">
+                                    </div>
+                                </div>
+                                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; margin-bottom:14px;">
+                                    <div>
+                                        <label for="admVideoUrl" style="font-size:0.76rem; font-weight:600; color:var(--color-text-muted); display:block; margin-bottom:4px;">Video URL or Path (if not uploading)</label>
+                                        <input type="text" id="admVideoUrl" placeholder="https://... or videos/clip.mp4" class="customizer-input-field" style="padding:8px 12px; font-size:0.85rem;">
+                                    </div>
+                                    <div>
+                                        <label for="admVideoFile" style="font-size:0.76rem; font-weight:600; color:var(--color-text-muted); display:block; margin-bottom:4px;">Or Upload Video File (.mp4 / .mov / .webm)</label>
+                                        <input type="file" id="admVideoFile" accept="video/mp4,video/quicktime,video/webm" class="customizer-input-field" style="padding:6px 10px; font-size:0.8rem; background:#fff;">
+                                    </div>
+                                </div>
+                                <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                                    <button type="submit" class="btn btn-primary btn-sm" id="btnAddAdminVideo">
+                                        <i class="fa-solid fa-plus"></i> Add Video to Client Cam
+                                    </button>
+                                    <span id="admVideoUploadStatus" style="font-size:0.78rem; color:var(--color-text-muted);"></span>
+                                </div>
+                            </form>
+
+                            <!-- Videos Table -->
+                            <div style="overflow-x:auto;">
+                                <table class="admin-table">
+                                    <thead>
+                                        <tr>
+                                            <th>#</th>
+                                            <th>Title</th>
+                                            <th>Tag</th>
+                                            <th>Source</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="adminVideosTableBody">
+                                        <!-- Dynamically populated by app.js -->
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
 
                     </div>

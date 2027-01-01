@@ -363,6 +363,80 @@ async function deleteAdminProductRow(data: Record<string, unknown>) {
   return { deleted: id };
 }
 
+async function upsertAdminVideo(data: Record<string, unknown>) {
+  const id = typeof data?.id === "string" ? data.id.trim() : "";
+  const title = typeof data?.title === "string" ? data.title.trim() : "";
+  const tag = typeof data?.tag === "string" && data.tag.trim()
+    ? data.tag.trim()
+    : "Client Cam";
+  const videoUrl = typeof data?.video === "string"
+    ? data.video.trim()
+    : (typeof data?.video_url === "string" ? data.video_url.trim() : "");
+  const sortOrder = Number.isFinite(Number(data?.sortOrder))
+    ? Math.floor(Number(data.sortOrder))
+    : 100;
+
+  if (!id || !title || !videoUrl) {
+    throw new StoreError(400, "Enter a valid video title and video URL or path.");
+  }
+  if (!/^(https?:\/\/|videos\/)/i.test(videoUrl)) {
+    throw new StoreError(
+      400,
+      "Video URL must start with https://, http://, or videos/.",
+    );
+  }
+
+  const row = {
+    id,
+    title,
+    tag,
+    video_url: videoUrl,
+    sort_order: sortOrder,
+  };
+
+  const { error } = await adminDb
+    .from("client_videos")
+    .upsert(row, { onConflict: "id" });
+
+  if (error) {
+    console.error("Could not save client video in database:", error.message);
+    throw new StoreError(503, "Could not save client video in database.");
+  }
+  return row;
+}
+
+async function deleteAdminVideoRow(data: Record<string, unknown>) {
+  const id = typeof data?.id === "string" ? data.id.trim() : "";
+  if (!id) {
+    throw new StoreError(400, "A valid video ID is required.");
+  }
+
+  const { data: existing } = await adminDb
+    .from("client_videos")
+    .select("video_url")
+    .eq("id", id)
+    .maybeSingle();
+
+  const { error } = await adminDb.from("client_videos").delete().eq("id", id);
+  if (error) {
+    console.error("Could not delete client video from database:", error.message);
+    throw new StoreError(503, "Could not delete client video from database.");
+  }
+
+  // Clean up Supabase Storage file if this video was uploaded to client-videos bucket.
+  const storedUrl = String(existing?.video_url ?? "");
+  const bucketMarker = "/storage/v1/object/public/client-videos/";
+  const markerIndex = storedUrl.indexOf(bucketMarker);
+  if (markerIndex !== -1) {
+    const objectPath = decodeURIComponent(storedUrl.slice(markerIndex + bucketMarker.length));
+    if (objectPath) {
+      await adminDb.storage.from("client-videos").remove([objectPath]).catch(() => {});
+    }
+  }
+
+  return { deleted: id };
+}
+
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders(request) });
@@ -438,6 +512,16 @@ Deno.serve(async (request) => {
         await requireAdmin(request);
         return jsonResponse(request, {
           data: await deleteAdminProductRow(body),
+        });
+      case "upsertAdminVideo":
+        await requireAdmin(request);
+        return jsonResponse(request, {
+          data: await upsertAdminVideo(body),
+        });
+      case "deleteAdminVideo":
+        await requireAdmin(request);
+        return jsonResponse(request, {
+          data: await deleteAdminVideoRow(body),
         });
       default:
         throw new StoreError(404, "Unknown store operation.");

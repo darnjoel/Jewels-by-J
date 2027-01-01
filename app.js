@@ -348,25 +348,39 @@ const INITIAL_PRODUCTS = [
     }
 ];
 
-// ── Client Cam Video List ──
-const CLIENT_VIDEOS = [
-    { title: "Butterfly Gold Charm Bracelet", tag: "Charm Bracelet", video: "videos/bf bracelet.MP4" },
-    { title: "Custom Signature Nameplate Drop", tag: "Nameplate Necklace", video: "videos/five.MP4" },
-    { title: "Heirloom Presentation Keepsake Box", tag: "Unboxing Moments", video: "videos/gift1.MP4" },
-    { title: "Luxury Ring Box Opening", tag: "Engagement Moment", video: "videos/gift2.MP4" },
-    { title: "Duo Tone Calligraphy Script", tag: "Custom Jewelry", video: "videos/gift3.MOV" },
-    { title: "Gold Vermeil Layering Chain", tag: "Layering Set", video: "videos/gift4.MP4" },
-    { title: "Empress Monogram Necklace", tag: "Custom Monogram", video: "videos/her eyes.MOV" },
-    { title: "Founder's Studio Polish", tag: "Behind the Scenes", video: "videos/missj.MOV" },
-    { title: "Twin Butterfly Wrist Stack", tag: "Client Wrist Cam", video: "videos/one.MP4" },
-    { title: "Sterling Silver Cuban ID Bracelet", tag: "Silver Collection", video: "videos/six.MP4" },
-    { title: "Royal Crown Cuban Nameplate", tag: "Custom Crafting", video: "videos/three.MP4" },
-    { title: "Dainty Initial Shimmer Chain", tag: "Minimalist Luxe", video: "videos/two.MP4" },
-    { title: "Client Unboxing Reaction", tag: "Client Experience", video: "videos/vid1.MP4" },
-    { title: "Artisan Quality Inspection", tag: "Quality Check", video: "videos/vid2.MOV" },
-    { title: "Gold Figaro Initial Bracelet", tag: "Custom Figaro", video: "videos/asante.MOV" },
-    { title: "Full Collection Studio Showcase", tag: "Seasonal Drop", video: "videos/four.MOV" }
+// ── Client Cam Video List (Dynamic Storage + Supabase Sync) ──
+const INITIAL_CLIENT_VIDEOS = [
+    { id: "v1", title: "Butterfly Gold Charm Bracelet", tag: "Charm Bracelet", video: "videos/bf bracelet.MP4" },
+    { id: "v2", title: "Custom Signature Nameplate Drop", tag: "Nameplate Necklace", video: "videos/five.MP4" },
+    { id: "v3", title: "Heirloom Presentation Keepsake Box", tag: "Unboxing Moments", video: "videos/gift1.MP4" },
+    { id: "v4", title: "Luxury Ring Box Opening", tag: "Engagement Moment", video: "videos/gift2.MP4" },
+    { id: "v5", title: "Duo Tone Calligraphy Script", tag: "Custom Jewelry", video: "videos/gift3.MOV" },
+    { id: "v6", title: "Gold Vermeil Layering Chain", tag: "Layering Set", video: "videos/gift4.MP4" },
+    { id: "v7", title: "Empress Monogram Necklace", tag: "Custom Monogram", video: "videos/her eyes.MOV" },
+    { id: "v8", title: "Founder's Studio Polish", tag: "Behind the Scenes", video: "videos/missj.MOV" },
+    { id: "v9", title: "Twin Butterfly Wrist Stack", tag: "Client Wrist Cam", video: "videos/one.MP4" },
+    { id: "v10", title: "Sterling Silver Cuban ID Bracelet", tag: "Silver Collection", video: "videos/six.MP4" },
+    { id: "v11", title: "Royal Crown Cuban Nameplate", tag: "Custom Crafting", video: "videos/three.MP4" },
+    { id: "v12", title: "Dainty Initial Shimmer Chain", tag: "Minimalist Luxe", video: "videos/two.MP4" },
+    { id: "v13", title: "Client Unboxing Reaction", tag: "Client Experience", video: "videos/vid1.MP4" },
+    { id: "v14", title: "Artisan Quality Inspection", tag: "Quality Check", video: "videos/vid2.MOV" },
+    { id: "v15", title: "Gold Figaro Initial Bracelet", tag: "Custom Figaro", video: "videos/asante.MOV" },
+    { id: "v16", title: "Full Collection Studio Showcase", tag: "Seasonal Drop", video: "videos/four.MOV" }
 ];
+
+let storeVideos = JSON.parse(localStorage.getItem("j_client_videos") || "null");
+if (!Array.isArray(storeVideos) || !storeVideos.length) {
+    storeVideos = INITIAL_CLIENT_VIDEOS.map(v => ({ ...v }));
+    localStorage.setItem("j_client_videos", JSON.stringify(storeVideos));
+} else {
+    storeVideos = storeVideos.map((v, idx) => ({
+        id: v.id || `v_${idx + 1}`,
+        title: v.title || "Client Video",
+        tag: v.tag || "Client Cam",
+        video: v.video || v.video_url || ""
+    })).filter(v => v.video);
+}
+let CLIENT_VIDEOS = storeVideos;
 
 // ── Complete Product Catalog (Dynamic Storage Support — Feature #1 & #8) ──
 const CATALOG_VERSION = "2027-01-01-v1";
@@ -1852,15 +1866,27 @@ function resumeVisibleClientCamVideos() {
     });
 }
 
-function initClientCam() {
+function initClientCam(forceRerender = false) {
     const grid = document.getElementById("clientCamGrid");
-    if (!grid || clientCamInitialized) return;
+    if (!grid) return;
+    if (clientCamInitialized && !forceRerender) return;
     clientCamInitialized = true;
 
-    grid.innerHTML = CLIENT_VIDEOS.map(v => `
+    if (clientCamObserver) {
+        clientCamObserver.disconnect();
+        clientCamObserver = null;
+    }
+
+    CLIENT_VIDEOS = storeVideos;
+    if (!storeVideos.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:48px 16px; color:var(--color-text-muted);">No client videos available right now. Check back soon!</div>`;
+        return;
+    }
+
+    grid.innerHTML = storeVideos.map(v => `
         <div class="cam-card">
-            <div class="cam-video-wrap" onclick="openVideoLightbox('${v.video}', '${escapeHTML(v.title)}')">
-                <video loop muted playsinline preload="none" data-src="${v.video}"></video>
+            <div class="cam-video-wrap" onclick="openVideoLightbox('${escapeHTML(v.video)}', '${escapeHTML(v.title)}')">
+                <video loop muted playsinline preload="none" data-src="${escapeHTML(v.video)}"></video>
                 <div class="cam-overlay-play">
                     <i class="fa-solid fa-play"></i>
                 </div>
@@ -1890,6 +1916,13 @@ function initClientCam() {
         grid.querySelectorAll(".cam-card").forEach(card => clientCamObserver.observe(card));
     } else {
         grid.querySelectorAll("video").forEach(v => loadClientCamVideo(v));
+    }
+}
+
+function rerenderClientCam() {
+    if (clientCamInitialized) {
+        initClientCam(true);
+        resumeVisibleClientCamVideos();
     }
 }
 
@@ -2836,6 +2869,7 @@ function initSupabase() {
         });
         isSupabaseReady = true;
         loadLiveCatalogFromDatabase();
+        loadLiveVideosFromDatabase();
         supabaseClient.auth.onAuthStateChange((event, session) => {
             applySupabaseUser(session?.user || null);
             if (event === "PASSWORD_RECOVERY") {
@@ -5812,7 +5846,7 @@ function lockAdminDashboard(showNotice = true) {
 }
 
 function switchAdminTab(tabKey) {
-    const tabs = ["products", "orders", "inbox", "reviews", "settings", "broadcast"];
+    const tabs = ["products", "orders", "inbox", "reviews", "videos", "settings", "broadcast"];
     tabs.forEach(t => {
         const btn = document.getElementById(`admTabBtn${t.charAt(0).toUpperCase() + t.slice(1)}`);
         const content = document.getElementById(`admTabContent${t.charAt(0).toUpperCase() + t.slice(1)}`);
@@ -5823,6 +5857,8 @@ function switchAdminTab(tabKey) {
         renderAdminMessages();
     } else if (tabKey === "reviews") {
         renderAdminReviews();
+    } else if (tabKey === "videos") {
+        renderAdminVideos();
     } else if (tabKey === "broadcast") {
         renderAdminBroadcast();
     }
@@ -5849,6 +5885,7 @@ function renderAdminDashboardStats() {
     const tabOrdCount = document.getElementById("admTabOrderCount");
     const tabInboxCount = document.getElementById("admTabInboxCount");
     const tabReviewsCount = document.getElementById("admTabReviewsCount");
+    const tabVideosCount = document.getElementById("admTabVideosCount");
     if (tabProdCount) tabProdCount.textContent = storeProducts.length;
     if (tabOrdCount) tabOrdCount.textContent = storeOrders.length;
     if (tabInboxCount) {
@@ -5858,6 +5895,207 @@ function renderAdminDashboardStats() {
     if (tabReviewsCount) {
         tabReviewsCount.textContent = storeReviews ? storeReviews.length : 0;
     }
+    if (tabVideosCount) {
+        tabVideosCount.textContent = storeVideos ? storeVideos.length : 0;
+    }
+}
+
+// ── Admin Live Client Cam Video Management ──
+async function loadLiveVideosFromDatabase() {
+    if (!isSupabaseReady || !supabaseClient) return;
+    try {
+        const { data, error } = await supabaseClient
+            .from("client_videos")
+            .select("id, title, tag, video_url, sort_order")
+            .order("sort_order", { ascending: true })
+            .order("created_at", { ascending: true });
+        if (error || !Array.isArray(data) || !data.length) return;
+
+        storeVideos = data.map(row => ({
+            id: row.id,
+            title: row.title,
+            tag: row.tag || "Client Cam",
+            video: row.video_url
+        }));
+        CLIENT_VIDEOS = storeVideos;
+        localStorage.setItem("j_client_videos", JSON.stringify(storeVideos));
+        rerenderClientCam();
+        renderAdminVideos();
+        renderAdminDashboardStats();
+    } catch (error) {
+        console.warn("Could not load live Client Cam videos from Supabase:", error);
+    }
+}
+
+function renderAdminVideos() {
+    const tbody = document.getElementById("adminVideosTableBody");
+    const countEl = document.getElementById("admTabVideosCount");
+    if (countEl) countEl.textContent = storeVideos.length;
+    if (!tbody) return;
+
+    if (!storeVideos.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:28px; color:var(--color-text-muted);">No videos yet. Use the form above to add a Client Cam video.</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = storeVideos.map((v, idx) => `
+        <tr>
+            <td><strong>${idx + 1}</strong></td>
+            <td><strong style="color:var(--color-black);">${escapeHTML(v.title)}</strong></td>
+            <td><span class="badge badge-bestseller" style="font-size:0.72rem;">${escapeHTML(v.tag || "Client Cam")}</span></td>
+            <td><span style="font-size:0.76rem; color:var(--color-text-muted); word-break:break-all; max-width:260px; display:inline-block;">${escapeHTML(v.video)}</span></td>
+            <td>
+                <div style="display:flex; gap:6px; align-items:center;">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="openVideoLightbox('${escapeHTML(v.video)}', '${escapeHTML(v.title)}')" style="padding:4px 9px; font-size:0.75rem;" title="Preview Video">
+                        <i class="fa-solid fa-play"></i>
+                    </button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="deleteAdminClientVideo('${escapeHTML(v.id)}')" style="padding:4px 9px; font-size:0.75rem; color:#d32f2f; border-color:rgba(211,47,47,0.35);" title="Remove Video">
+                        <i class="fa-regular fa-trash-can"></i> Remove
+                    </button>
+                </div>
+            </td>
+        </tr>
+    `).join("");
+}
+
+async function addAdminClientVideo(event) {
+    event.preventDefault();
+    if (!isAdminUser()) {
+        showToast("Admin Required", "Sign in as the store administrator to add videos.");
+        return;
+    }
+
+    const titleInput = document.getElementById("admVideoTitle");
+    const tagInput = document.getElementById("admVideoTag");
+    const urlInput = document.getElementById("admVideoUrl");
+    const fileInput = document.getElementById("admVideoFile");
+    const btn = document.getElementById("btnAddAdminVideo");
+    const statusEl = document.getElementById("admVideoUploadStatus");
+
+    const title = (titleInput?.value || "").trim();
+    const tag = (tagInput?.value || "").trim() || "Client Cam";
+    let videoUrl = (urlInput?.value || "").trim();
+    const file = fileInput?.files?.[0] || null;
+
+    if (!title) {
+        showToast("Title Required", "Enter a title for the video.");
+        titleInput?.focus();
+        return;
+    }
+    if (!file && !videoUrl) {
+        showToast("Video Required", "Upload a video file or paste a video URL/path.");
+        urlInput?.focus();
+        return;
+    }
+    if (!file && !/^(https?:\/\/|videos\/)/i.test(videoUrl)) {
+        showToast("Invalid Video URL", "Video URL must start with https://, http://, or videos/.");
+        urlInput?.focus();
+        return;
+    }
+
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Adding...';
+    }
+    if (statusEl) statusEl.textContent = file ? "Uploading video..." : "Saving video...";
+
+    try {
+        const newId = "v_" + Date.now();
+        if (file) {
+            if (!isSupabaseReady || !supabaseClient) {
+                throw new Error("Supabase is required to upload video files.");
+            }
+            const safeExt = (file.name.split(".").pop() || "mp4").replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+            const safeName = `${newId}.${safeExt || "mp4"}`;
+            const { error: uploadError } = await supabaseClient.storage
+                .from("client-videos")
+                .upload(safeName, file, {
+                    cacheControl: "3600",
+                    contentType: file.type || "video/mp4",
+                    upsert: false
+                });
+            if (uploadError) {
+                throw new Error(
+                    /bucket not found/i.test(uploadError.message || "")
+                        ? "Run the client_videos SQL migration in Supabase to create the 'client-videos' Storage bucket, or paste a video URL instead."
+                        : uploadError.message
+                );
+            }
+            const { data: pub } = supabaseClient.storage.from("client-videos").getPublicUrl(safeName);
+            videoUrl = pub?.publicUrl || "";
+            if (!videoUrl) throw new Error("Could not get public URL for uploaded video.");
+        }
+
+        const newVideo = { id: newId, title, tag, video: videoUrl, sortOrder: 0 };
+        if (isSupabaseReady && supabaseClient) {
+            await callStoreApi("upsertAdminVideo", newVideo);
+        }
+
+        storeVideos.unshift({ id: newId, title, tag, video: videoUrl });
+        CLIENT_VIDEOS = storeVideos;
+        localStorage.setItem("j_client_videos", JSON.stringify(storeVideos));
+
+        document.getElementById("adminAddVideoForm")?.reset();
+        if (tagInput) tagInput.value = "Client Cam";
+        rerenderClientCam();
+        renderAdminVideos();
+        renderAdminDashboardStats();
+        if (statusEl) statusEl.textContent = "";
+        showToast("Video Added", `"${title}" is now live in Client Cam.`);
+    } catch (error) {
+        console.error("Failed to add Client Cam video:", error);
+        if (statusEl) statusEl.textContent = error?.message || "Could not add video.";
+        showToast("Upload Failed", error?.message || "Could not add video.");
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-plus"></i> Add Video to Client Cam';
+        }
+    }
+}
+
+async function deleteAdminClientVideo(videoId) {
+    if (!isAdminUser()) {
+        showToast("Admin Required", "Sign in as the store administrator to remove videos.");
+        return;
+    }
+    const target = storeVideos.find(v => v.id === videoId);
+    if (!target) return;
+    if (!confirm(`Remove "${target.title}" from the live Client Cam section?`)) return;
+
+    try {
+        if (isSupabaseReady && supabaseClient) {
+            await callStoreApi("deleteAdminVideo", { id: videoId });
+        }
+        storeVideos = storeVideos.filter(v => v.id !== videoId);
+        CLIENT_VIDEOS = storeVideos;
+        localStorage.setItem("j_client_videos", JSON.stringify(storeVideos));
+        rerenderClientCam();
+        renderAdminVideos();
+        renderAdminDashboardStats();
+        showToast("Video Removed", `"${target.title}" has been removed from Client Cam.`);
+    } catch (error) {
+        console.error("Failed to remove Client Cam video:", error);
+        showToast("Delete Failed", error?.message || "Could not remove video from database.");
+    }
+}
+
+async function resetClientVideosToDefault() {
+    if (!isAdminUser()) return;
+    if (!confirm("Restore the default 16 Client Cam videos?")) return;
+
+    storeVideos = INITIAL_CLIENT_VIDEOS.map(v => ({ ...v }));
+    CLIENT_VIDEOS = storeVideos;
+    localStorage.setItem("j_client_videos", JSON.stringify(storeVideos));
+    if (isSupabaseReady && supabaseClient) {
+        Promise.all(storeVideos.map((v, i) => callStoreApi("upsertAdminVideo", { ...v, sortOrder: i + 1 }))).catch(err =>
+            console.warn("Could not reset default videos in database:", err)
+        );
+    }
+    rerenderClientCam();
+    renderAdminVideos();
+    renderAdminDashboardStats();
+    showToast("Videos Restored", "Default Client Cam videos restored.");
 }
 
 // ── Admin Product Management Suite ──
@@ -7992,6 +8230,10 @@ async function sendTestBroadcastToAdmin() {
     }
 }
 
+window.renderAdminVideos = renderAdminVideos;
+window.addAdminClientVideo = addAdminClientVideo;
+window.deleteAdminClientVideo = deleteAdminClientVideo;
+window.resetClientVideosToDefault = resetClientVideosToDefault;
 window.setAdminOtpChannel = setAdminOtpChannel;
 window.sendAdminPasswordOtp = sendAdminPasswordOtp;
 window.verifyAdminOtpAndChangePassword = verifyAdminOtpAndChangePassword;
