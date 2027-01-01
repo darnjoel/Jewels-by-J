@@ -7,6 +7,7 @@ import {
   getOrderData,
   getStoreAdminByEmail,
   jsonResponse,
+  loadLiveCatalogOverrides,
   ORDER_STATUSES,
   requireAdmin,
   requireUser,
@@ -86,9 +87,10 @@ async function createManualOrder(data: Record<string, unknown>) {
     throw new StoreError(400, "Enter a valid Mobile Money transaction ID.");
   }
 
+  const catalogOverrides = await loadLiveCatalogOverrides();
   let checkout;
   try {
-    checkout = normalizeCheckoutRequest(data);
+    checkout = normalizeCheckoutRequest(data, catalogOverrides);
   } catch (error) {
     if (error instanceof CheckoutError) {
       throw new StoreError(400, error.message);
@@ -298,6 +300,69 @@ async function bootstrapStoreAdmin(request: Request) {
   };
 }
 
+async function upsertAdminProduct(data: Record<string, unknown>) {
+  const id = typeof data?.id === "string" ? data.id.trim() : "";
+  const title = typeof data?.title === "string" ? data.title.trim() : "";
+  const price = Number(data?.price);
+  if (!id || !title || !Number.isFinite(price) || price <= 0) {
+    throw new StoreError(400, "Enter a valid product ID, title, and price.");
+  }
+
+  const originalPriceRaw = data?.originalPrice;
+  const originalPrice = originalPriceRaw !== null && originalPriceRaw !== undefined && originalPriceRaw !== ""
+    ? Number(originalPriceRaw)
+    : null;
+  const options = Array.isArray(data?.options)
+    ? data.options.map((o) => String(o).trim()).filter(Boolean)
+    : [];
+  const status = data?.status === "unavailable" ? "unavailable" : "available";
+  const inStock = status === "available" && data?.inStock !== false;
+
+  const row = {
+    id,
+    title,
+    category: typeof data?.category === "string" ? data.category.trim() : "necklaces",
+    category_name: typeof data?.categoryName === "string" ? data.categoryName.trim() : "Nameplate Necklaces",
+    price: Math.round(price * 100) / 100,
+    original_price: Number.isFinite(originalPrice) && (originalPrice as number) > 0
+      ? Math.round((originalPrice as number) * 100) / 100
+      : null,
+    metal: typeof data?.metal === "string" ? data.metal.trim() : "",
+    badge: typeof data?.badge === "string" ? data.badge.trim() : "",
+    badge_type: typeof data?.badgeType === "string" ? data.badgeType.trim() : "",
+    status,
+    in_stock: inStock,
+    options,
+    description: typeof data?.description === "string" ? data.description.trim() : "",
+    img: typeof data?.img === "string" && data.img.trim() ? data.img.trim() : "images/jerrilyn.jpg",
+    is_new: data?.isNew === true,
+    updated_at: new Date().toISOString(),
+  };
+
+  const { error } = await adminDb
+    .from("store_products")
+    .upsert(row, { onConflict: "id" });
+
+  if (error) {
+    console.error("Could not save product in database:", error.message);
+    throw new StoreError(503, "Could not save product price in database.");
+  }
+  return row;
+}
+
+async function deleteAdminProductRow(data: Record<string, unknown>) {
+  const id = typeof data?.id === "string" ? data.id.trim() : "";
+  if (!id || id === "custom-base") {
+    throw new StoreError(400, "A valid product ID is required.");
+  }
+  const { error } = await adminDb.from("store_products").delete().eq("id", id);
+  if (error) {
+    console.error("Could not delete product from database:", error.message);
+    throw new StoreError(503, "Could not delete product from database.");
+  }
+  return { deleted: id };
+}
+
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders(request) });
@@ -363,6 +428,16 @@ Deno.serve(async (request) => {
       case "bootstrapStoreAdmin":
         return jsonResponse(request, {
           data: await bootstrapStoreAdmin(request),
+        });
+      case "upsertAdminProduct":
+        await requireAdmin(request);
+        return jsonResponse(request, {
+          data: await upsertAdminProduct(body),
+        });
+      case "deleteAdminProduct":
+        await requireAdmin(request);
+        return jsonResponse(request, {
+          data: await deleteAdminProductRow(body),
         });
       default:
         throw new StoreError(404, "Unknown store operation.");

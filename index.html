@@ -969,7 +969,7 @@
                                 <div class="customizer-price-row">
                                     <div>
                                         <div class="customizer-price-lbl">Estimated Studio Price</div>
-                                        <div class="customizer-price-val" id="customizerPriceDisplay">GH₵ 380.00</div>
+                                        <div class="customizer-price-val" id="customizerPriceDisplay">GH₵ 90.00</div>
                                     </div>
                                     <div style="font-size:0.75rem; color:var(--color-text-muted); text-align:right;">
                                         <i class="fa-solid fa-clock"></i> 4–7 Days Crafting<br>Delivered Across Ghana
@@ -1444,6 +1444,20 @@
                                 </div>
                             </div>
 
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; background:var(--color-surface-soft); border:1px solid var(--color-border); border-radius:var(--radius-sm); padding:12px 16px; margin-bottom:16px;">
+                                <div>
+                                    <strong style="font-size:0.88rem; color:var(--color-black);"><i class="fa-solid fa-wand-magic-sparkles" style="color:var(--color-gold); margin-right:6px;"></i> Custom Jewelry Studio Base Price</strong>
+                                    <div style="font-size:0.75rem; color:var(--color-text-muted);">Applies to all custom nameplates (plus any chain or charm add-on). Saved directly to the database.</div>
+                                </div>
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                    <span style="font-size:0.82rem; font-weight:700; color:var(--color-black);">GH₵</span>
+                                    <input type="number" id="adminCustomBasePriceInput" min="1" step="0.01" value="60" class="customizer-input-field" style="width:110px; padding:7px 10px; font-size:0.86rem;">
+                                    <button type="button" class="btn btn-primary btn-sm" id="btnSaveCustomBasePrice" onclick="saveCustomBasePriceFromAdmin()">
+                                        Save Base Price
+                                    </button>
+                                </div>
+                            </div>
+
                             <div style="overflow-x:auto;">
                                 <table class="admin-table">
                                     <thead>
@@ -1485,6 +1499,20 @@
                                     </button>
                                     <button class="btn btn-outline btn-sm" onclick="exportOrdersJSON()">
                                         <i class="fa-solid fa-download"></i> Export Orders Backup
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; background:var(--color-surface-soft); border:1px solid var(--color-border); border-radius:var(--radius-sm); padding:12px 16px; margin-bottom:16px;">
+                                <div>
+                                    <strong style="font-size:0.88rem; color:var(--color-black);"><i class="fa-solid fa-wand-magic-sparkles" style="color:var(--color-gold); margin-right:6px;"></i> Custom Jewelry Studio Base Price</strong>
+                                    <div style="font-size:0.75rem; color:var(--color-text-muted);">Applies to all custom nameplates (plus any chain or charm add-on). Saved directly to the database.</div>
+                                </div>
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                    <span style="font-size:0.82rem; font-weight:700; color:var(--color-black);">GH₵</span>
+                                    <input type="number" id="adminCustomBasePriceInput" min="1" step="0.01" value="60" class="customizer-input-field" style="width:110px; padding:7px 10px; font-size:0.86rem;">
+                                    <button type="button" class="btn btn-primary btn-sm" id="btnSaveCustomBasePrice" onclick="saveCustomBasePriceFromAdmin()">
+                                        Save Base Price
                                     </button>
                                 </div>
                             </div>
@@ -1560,6 +1588,20 @@
                             </div>
 
                             <!-- Inbox Messages Table -->
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; background:var(--color-surface-soft); border:1px solid var(--color-border); border-radius:var(--radius-sm); padding:12px 16px; margin-bottom:16px;">
+                                <div>
+                                    <strong style="font-size:0.88rem; color:var(--color-black);"><i class="fa-solid fa-wand-magic-sparkles" style="color:var(--color-gold); margin-right:6px;"></i> Custom Jewelry Studio Base Price</strong>
+                                    <div style="font-size:0.75rem; color:var(--color-text-muted);">Applies to all custom nameplates (plus any chain or charm add-on). Saved directly to the database.</div>
+                                </div>
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                    <span style="font-size:0.82rem; font-weight:700; color:var(--color-black);">GH₵</span>
+                                    <input type="number" id="adminCustomBasePriceInput" min="1" step="0.01" value="60" class="customizer-input-field" style="width:110px; padding:7px 10px; font-size:0.86rem;">
+                                    <button type="button" class="btn btn-primary btn-sm" id="btnSaveCustomBasePrice" onclick="saveCustomBasePriceFromAdmin()">
+                                        Save Base Price
+                                    </button>
+                                </div>
+                            </div>
+
                             <div style="overflow-x:auto;">
                                 <table class="admin-table">
                                     <thead>

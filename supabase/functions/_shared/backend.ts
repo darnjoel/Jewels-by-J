@@ -1,6 +1,11 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 export const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+import {
+  DEFAULT_CUSTOM_BASE_PRICE,
+  PRODUCTS as DEFAULT_PRODUCTS,
+} from "./catalog.mjs";
+
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ??
   "";
@@ -216,6 +221,52 @@ export async function setPaymentStatus(
     console.error("Could not update payment status:", error.message);
     throw new StoreError(503, "The payment status could not be updated.");
   }
+}
+
+export async function loadLiveCatalogOverrides(): Promise<{
+  products: Record<string, Record<string, unknown>>;
+  customBasePrice: number;
+}> {
+  const mergedProducts: Record<string, Record<string, unknown>> = {
+    ...DEFAULT_PRODUCTS,
+  };
+  let customBasePrice = DEFAULT_CUSTOM_BASE_PRICE;
+
+  const { data, error } = await adminDb
+    .from("store_products")
+    .select("id, title, price, options, img, in_stock, status");
+
+  if (error) {
+    console.warn("Using default catalog (could not query store_products):", error.message);
+    return { products: mergedProducts, customBasePrice };
+  }
+
+  for (const row of data ?? []) {
+    if (!row?.id) continue;
+    if (row.id === "custom-base") {
+      const parsed = Number(row.price);
+      if (Number.isFinite(parsed) && parsed > 0) {
+        customBasePrice = parsed;
+      }
+      continue;
+    }
+
+    const fallback = (DEFAULT_PRODUCTS as Record<string, Record<string, unknown>>)[row.id] ?? {};
+    const options = Array.isArray(row.options) && row.options.length
+      ? row.options
+      : (Array.isArray(fallback.options) ? fallback.options : ['16"', '18"']);
+
+    mergedProducts[row.id] = {
+      ...fallback,
+      title: row.title || fallback.title || "Handcrafted Piece",
+      price: Number(row.price) > 0 ? Number(row.price) : Number(fallback.price || 60),
+      image: row.img || fallback.image || "images/jerrilyn.jpg",
+      options,
+      inStock: row.in_stock !== false && row.status !== "unavailable",
+    };
+  }
+
+  return { products: mergedProducts, customBasePrice };
 }
 
 export function createErrorResponse(

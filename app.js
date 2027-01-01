@@ -585,8 +585,8 @@ let customDesign = {
     charmEmoji: "🦋",
     charmName: "Butterfly",
     charmPrice: 30,
-    basePrice: 350,
-    calculatedPrice: 380
+    basePrice: Number(localStorage.getItem("j_custom_base_price")) > 0 ? Number(localStorage.getItem("j_custom_base_price")) : 60,
+    calculatedPrice: (Number(localStorage.getItem("j_custom_base_price")) > 0 ? Number(localStorage.getItem("j_custom_base_price")) : 60) + 30
 };
 
 // Checkout State (Features #2, #3, #4, #7)
@@ -2774,6 +2774,7 @@ function initSupabase() {
             },
         });
         isSupabaseReady = true;
+        loadLiveCatalogFromDatabase();
         supabaseClient.auth.onAuthStateChange((event, session) => {
             applySupabaseUser(session?.user || null);
             if (event === "PASSWORD_RECOVERY") {
@@ -5600,6 +5601,152 @@ function renderAdminProducts() {
     }).join("");
 }
 
+async function loadLiveCatalogFromDatabase() {
+    if (!isSupabaseReady || !supabaseClient) return;
+    try {
+        const { data, error } = await supabaseClient
+            .from("store_products")
+            .select("id, title, category, category_name, price, original_price, metal, badge, badge_type, status, in_stock, options, description, img, is_new, sort_order")
+            .order("sort_order", { ascending: true });
+        if (error || !Array.isArray(data) || !data.length) return;
+
+        const mappedProducts = [];
+        for (const row of data) {
+            if (row.id === "custom-base") {
+                const parsedBase = Number(row.price);
+                if (Number.isFinite(parsedBase) && parsedBase > 0) {
+                    customDesign.basePrice = parsedBase;
+                    localStorage.setItem("j_custom_base_price", String(parsedBase));
+                    const baseInput = document.getElementById("adminCustomBasePriceInput");
+                    if (baseInput && !baseInput.matches(":focus")) {
+                        baseInput.value = parsedBase.toFixed(2);
+                    }
+                    updateCustomizerPreview();
+                }
+                continue;
+            }
+            mappedProducts.push({
+                id: row.id,
+                title: row.title,
+                category: row.category,
+                categoryName: row.category_name,
+                price: Number(row.price),
+                originalPrice: row.original_price !== null ? Number(row.original_price) : null,
+                metal: row.metal || "",
+                badge: row.badge || "",
+                badgeType: row.badge_type || "",
+                status: row.status || "available",
+                inStock: row.in_stock !== false && row.status !== "unavailable",
+                options: Array.isArray(row.options) ? row.options : ['16"', '18"'],
+                description: row.description || "",
+                img: row.img || "images/jerrilyn.jpg",
+                isNew: row.is_new === true,
+            });
+        }
+
+        if (mappedProducts.length) {
+            storeProducts = mappedProducts;
+            PRODUCTS = storeProducts;
+            localStorage.setItem("j_products", JSON.stringify(storeProducts));
+            localStorage.setItem("j_catalog_version", CATALOG_VERSION);
+
+            // Keep any items already in the customer's cart synced to current database prices
+            const byId = new Map(storeProducts.map(p => [p.id, p]));
+            let cartUpdated = false;
+            cart = cart.map(item => {
+                if (typeof item.id === "string" && item.id.startsWith("custom-") && item.customDesign) {
+                    const chainAdd = { cable: 0, figaro: 30, cuban: 50 }[item.customDesign.chain] || 0;
+                    const charmAdd = { butterfly: 30, crown: 30, heart: 20, star: 20, none: 0 }[item.customDesign.charm] || 0;
+                    const nextCustomPrice = customDesign.basePrice + chainAdd + charmAdd;
+                    if (item.price !== nextCustomPrice) {
+                        cartUpdated = true;
+                        return { ...item, price: nextCustomPrice };
+                    }
+                    return item;
+                }
+                const live = byId.get(item.id);
+                if (live && item.price !== live.price) {
+                    cartUpdated = true;
+                    return { ...item, price: live.price, title: live.title };
+                }
+                return item;
+            });
+            if (cartUpdated) {
+                saveCart();
+                renderCart();
+                updateCheckoutTotals();
+            }
+
+            renderProducts();
+            renderAdminProducts();
+            renderAdminDashboardStats();
+        }
+    } catch (error) {
+        console.warn("Could not load live catalog from Supabase:", error);
+    }
+}
+
+async function syncAdminProductToDatabase(product) {
+    if (!isAdminUser() || !isSupabaseReady) return;
+    try {
+        await callStoreApi("upsertAdminProduct", product);
+    } catch (error) {
+        console.error("Failed to save product to Supabase:", error);
+        showToast("Database Sync Warning", error?.message || "Saved locally, but could not sync price to Supabase.");
+    }
+}
+
+async function saveCustomBasePriceFromAdmin() {
+    const input = document.getElementById("adminCustomBasePriceInput");
+    const btn = document.getElementById("btnSaveCustomBasePrice");
+    const nextPrice = parseFloat(input?.value || "");
+    if (!Number.isFinite(nextPrice) || nextPrice <= 0) {
+        showToast("Invalid Price", "Enter a valid custom base price greater than 0.");
+        input?.focus();
+        return;
+    }
+
+    const rounded = Math.round(nextPrice * 100) / 100;
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
+    }
+
+    try {
+        if (isAdminUser() && isSupabaseReady) {
+            await callStoreApi("upsertAdminProduct", {
+                id: "custom-base",
+                title: "Custom Jewelry Studio Base Price",
+                category: "custom",
+                categoryName: "Custom Jewelry",
+                price: rounded,
+                originalPrice: null,
+                metal: "Custom Handcrafted",
+                badge: "",
+                badgeType: "",
+                status: "available",
+                inStock: true,
+                options: [],
+                description: "Base price for custom pieces in the Custom Jewelry Studio.",
+                img: "images/jerrilyn.jpg",
+                isNew: false,
+            });
+        }
+        customDesign.basePrice = rounded;
+        localStorage.setItem("j_custom_base_price", String(rounded));
+        updateCustomizerPreview();
+        showToast("Base Price Updated", `Custom Jewelry Studio base price is now ${SITE_CONFIG.currency} ${rounded.toFixed(2)}.`);
+    } catch (error) {
+        console.error("Could not save custom base price:", error);
+        showToast("Save Failed", error?.message || "Could not update custom base price in database.");
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = "Save Base Price";
+        }
+    }
+}
+
 function toggleAdminProductStatus(productId) {
     const p = storeProducts.find(item => item.id === productId);
     if (!p) return;
@@ -5608,6 +5755,7 @@ function toggleAdminProductStatus(productId) {
     p.inStock = isNowAvailable;
     PRODUCTS = storeProducts;
     localStorage.setItem("j_products", JSON.stringify(storeProducts));
+    syncAdminProductToDatabase(p);
     renderAdminProducts();
     renderProducts();
     renderAdminDashboardStats();
@@ -5758,6 +5906,7 @@ function saveAdminProduct(event) {
                 description,
                 img: finalImg
             };
+            syncAdminProductToDatabase(storeProducts[idx]);
             showToast("Product Updated", `${title} has been updated in the catalogue.`);
         }
     } else {
@@ -5780,6 +5929,7 @@ function saveAdminProduct(event) {
             isNew: true
         };
         storeProducts.unshift(newProduct);
+        syncAdminProductToDatabase(newProduct);
         showToast("Product Created", `${title} added directly to your online store.`);
     }
 
@@ -5800,6 +5950,11 @@ function deleteAdminProduct(productId) {
         storeProducts = storeProducts.filter(item => item.id !== productId);
         PRODUCTS = storeProducts;
         localStorage.setItem("j_products", JSON.stringify(storeProducts));
+        if (isAdminUser() && isSupabaseReady) {
+            callStoreApi("deleteAdminProduct", { id: productId }).catch(err =>
+                console.warn("Could not delete product from database:", err)
+            );
+        }
 
         renderProducts();
         renderAdminProducts();
@@ -5813,6 +5968,11 @@ function resetProductsToDefault() {
         storeProducts = INITIAL_PRODUCTS.slice();
         PRODUCTS = storeProducts;
         localStorage.setItem("j_products", JSON.stringify(storeProducts));
+        if (isAdminUser() && isSupabaseReady) {
+            Promise.all(storeProducts.map(p => callStoreApi("upsertAdminProduct", p))).catch(err =>
+                console.warn("Could not reset products in database:", err)
+            );
+        }
 
         renderProducts();
         renderAdminProducts();
@@ -7522,6 +7682,7 @@ async function sendTestBroadcastToAdmin() {
     }
 }
 
+window.saveCustomBasePriceFromAdmin = saveCustomBasePriceFromAdmin;
 window.setBroadcastStyle = setBroadcastStyle;
 window.copyHolidayEmailTemplate = copyHolidayEmailTemplate;
 window.saveBroadcastHolidayTemplateId = saveBroadcastHolidayTemplateId;

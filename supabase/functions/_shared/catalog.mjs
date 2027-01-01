@@ -129,6 +129,7 @@ const PRODUCTS = Object.freeze({
   },
 });
 
+const DEFAULT_CUSTOM_BASE_PRICE = 60;
 const CUSTOM_CHAINS = Object.freeze({ cable: 0, figaro: 30, cuban: 50 });
 const CUSTOM_CHARMS = Object.freeze({
   butterfly: 30,
@@ -205,7 +206,7 @@ function validateCustomer(customer) {
   return { name, phone, email, address, notes };
 }
 
-function normalizeCustomItem(item) {
+function normalizeCustomItem(item, customBasePrice = DEFAULT_CUSTOM_BASE_PRICE) {
   const design = item.customDesign;
   if (!design || typeof design !== "object" || Array.isArray(design)) {
     throw new CheckoutError(
@@ -233,7 +234,10 @@ function normalizeCustomItem(item) {
     );
   }
 
-  const price = 350 + CUSTOM_CHAINS[design.chain] + CUSTOM_CHARMS[design.charm];
+  const basePrice = Number.isFinite(Number(customBasePrice)) && Number(customBasePrice) > 0
+    ? Number(customBasePrice)
+    : DEFAULT_CUSTOM_BASE_PRICE;
+  const price = Math.round((basePrice + CUSTOM_CHAINS[design.chain] + CUSTOM_CHARMS[design.charm]) * 100) / 100;
   const metalName = {
     gold: "18K Gold Vermeil",
     silver: "925 Sterling Silver",
@@ -277,13 +281,16 @@ function normalizeCustomItem(item) {
   };
 }
 
-function normalizeItems(items) {
+function normalizeItems(items, catalogOverrides = {}) {
   if (!Array.isArray(items) || items.length < 1 || items.length > 30) {
     throw new CheckoutError(
       "invalid-argument",
       "Your bag is empty or contains too many different items.",
     );
   }
+
+  const productMap = catalogOverrides.products || PRODUCTS;
+  const customBasePrice = catalogOverrides.customBasePrice ?? DEFAULT_CUSTOM_BASE_PRICE;
 
   return items.map((item) => {
     if (!item || typeof item !== "object" || Array.isArray(item)) {
@@ -304,14 +311,14 @@ function normalizeItems(items) {
           "Custom pieces must be ordered one at a time.",
         );
       }
-      return normalizeCustomItem(item);
+      return normalizeCustomItem(item, customBasePrice);
     }
 
     const product =
-      typeof item.id === "string" && Object.hasOwn(PRODUCTS, item.id)
-        ? PRODUCTS[item.id]
+      typeof item.id === "string" && Object.hasOwn(productMap, item.id)
+        ? productMap[item.id]
         : null;
-    if (!product || !product.options.includes(item.option)) {
+    if (!product || product.inStock === false || !product.options.includes(item.option)) {
       throw new CheckoutError(
         "invalid-argument",
         "A product or selected option is no longer available.",
@@ -321,15 +328,15 @@ function normalizeItems(items) {
     return {
       id: item.id,
       title: product.title,
-      price: product.price,
+      price: Number(product.price),
       option: item.option,
       qty,
-      img: product.image,
+      img: product.image || product.img || "images/jerrilyn.jpg",
     };
   });
 }
 
-function normalizeCheckoutRequest(data) {
+function normalizeCheckoutRequest(data, catalogOverrides = {}) {
   if (!data || typeof data !== "object" || Array.isArray(data)) {
     throw new CheckoutError(
       "invalid-argument",
@@ -338,7 +345,7 @@ function normalizeCheckoutRequest(data) {
   }
 
   const customer = validateCustomer(data.customer);
-  const items = normalizeItems(data.items);
+  const items = normalizeItems(data.items, catalogOverrides);
   const region = data.region;
   if (typeof region !== "string" || !Object.hasOwn(DELIVERY_REGIONS, region)) {
     throw new CheckoutError(
@@ -348,7 +355,7 @@ function normalizeCheckoutRequest(data) {
   }
 
   const subtotalPesewas = items.reduce(
-    (sum, item) => sum + item.price * item.qty * 100,
+    (sum, item) => sum + Math.round(Number(item.price) * 100) * item.qty,
     0,
   );
   if (!Number.isSafeInteger(subtotalPesewas) || subtotalPesewas < 1) {
@@ -365,4 +372,10 @@ function normalizeCheckoutRequest(data) {
   };
 }
 
-export { CheckoutError, DELIVERY_REGIONS, normalizeCheckoutRequest, PRODUCTS };
+export {
+  CheckoutError,
+  DEFAULT_CUSTOM_BASE_PRICE,
+  DELIVERY_REGIONS,
+  normalizeCheckoutRequest,
+  PRODUCTS,
+};

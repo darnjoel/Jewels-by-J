@@ -151,3 +151,46 @@ test("store administrators are enforced in Postgres and never trusted from brows
   assert.doesNotMatch(app, /OWNER_EMAIL\s*=/);
   assert.doesNotMatch(app, /localStorage\.setItem\("j_user"/);
 });
+
+test("checkout honors admin-updated product and custom base prices from database overrides", () => {
+  const checkout = normalizeCheckoutRequest(
+    {
+      customer: {
+        name: "Ama Serwaa",
+        phone: "+233 54 123 4567",
+        email: "ama@example.com",
+        address: "East Legon, Accra",
+      },
+      region: "accra-std",
+      items: [
+        { id: "p1", option: '16"', qty: 1, price: 999 },
+        {
+          id: "custom-1",
+          option: "18K Gold Vermeil",
+          qty: 1,
+          price: 999,
+          customDesign: {
+            text: "Ama",
+            font: "calligraphy",
+            metal: "gold",
+            chain: "cable",
+            length: '16" (Standard)',
+            charm: "none",
+          },
+        },
+      ],
+    },
+    {
+      customBasePrice: 75,
+      products: {
+        ...PRODUCTS,
+        p1: { ...PRODUCTS.p1, price: 85, inStock: true },
+      },
+    },
+  );
+
+  assert.equal(checkout.items[0].price, 85);
+  assert.equal(checkout.items[1].price, 75);
+  assert.equal(checkout.subtotal, 160);
+  assert.equal(checkout.subtotalPesewas, 16000);
+});

@@ -3,6 +3,7 @@ import {
   adminDb,
   createOrderId,
   getOrderData,
+  loadLiveCatalogOverrides,
   saveOrder,
   setPaymentStatus,
   StoreError,
@@ -64,9 +65,10 @@ async function paystackRequest(
 
 export async function initializeCheckout(data: unknown, secretKey: string) {
   requireSecret(secretKey);
+  const catalogOverrides = await loadLiveCatalogOverrides();
   let checkout;
   try {
-    checkout = normalizeCheckoutRequest(data);
+    checkout = normalizeCheckoutRequest(data, catalogOverrides);
   } catch (error) {
     if (error instanceof CheckoutError) {
       throw new StoreError(400, error.message);
