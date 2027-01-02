@@ -6651,35 +6651,16 @@ function handleAdminChangePIN(event) {
 
 // ── Preferences & Theme Engine ──
 function applyStoredPreferences() {
-    const pref = storeSettings.preferences || {};
-    const theme = pref.theme || "default";
-    const fontSize = pref.fontSize || "standard";
-    const headingFont = pref.headingFont || "cormorant";
-
-    document.documentElement.setAttribute("data-theme", theme);
-    document.documentElement.setAttribute("data-font-size", fontSize);
-    document.documentElement.setAttribute("data-heading-font", headingFont);
-
-    // Sync UI elements
-    const prefThemeInput = document.getElementById("prefTheme");
-    if (prefThemeInput) prefThemeInput.value = theme;
-
-    document.querySelectorAll(".theme-option-card").forEach(c => c.classList.remove("active"));
-    const activeCard = document.getElementById("themeOpt" + (theme.charAt(0).toUpperCase() + theme.slice(1)));
-    if (activeCard) activeCard.classList.add("active");
-
-    const fontSelect = document.getElementById("prefFontSize");
-    if (fontSelect) fontSelect.value = fontSize;
-
-    const headingSelect = document.getElementById("prefHeadingFont");
-    if (headingSelect) headingSelect.value = headingFont;
-
-    // Apply per-user display settings on top of store defaults
     applyUserDisplayPreferences();
 }
 
-// ── Customer / User Display Settings (Font Colour, Style & Size) ──
+// ── Customer / User Display Settings (Theme, Font Colour, Style & Size) ──
 const USER_DISPLAY_PREFS_KEY = "j_user_display_prefs";
+
+function normalizeThemeKey(theme) {
+    if (!theme || theme === "dark") return theme === "dark" ? "lavender" : "default";
+    return ["default", "lavender", "rosegold", "champagne", "emerald"].includes(theme) ? theme : "default";
+}
 
 function getUserDisplayPrefs() {
     try {
@@ -6696,11 +6677,13 @@ function applyUserDisplayPreferences(prefsOverride = null) {
     const prefs = prefsOverride || getUserDisplayPrefs();
     const storePref = storeSettings.preferences || {};
 
+    const theme = normalizeThemeKey(prefs.theme || storePref.theme || "default");
     const fontSize = prefs.fontSize || storePref.fontSize || "standard";
     const headingFont = prefs.headingFont || storePref.headingFont || "cormorant";
     const bodyFont = prefs.bodyFont || "inter";
     const fontColor = (prefs.fontColor || "").trim();
 
+    document.documentElement.setAttribute("data-theme", theme);
     document.documentElement.setAttribute("data-font-size", fontSize);
     document.documentElement.setAttribute("data-heading-font", headingFont);
     document.documentElement.setAttribute("data-body-font", bodyFont);
@@ -6713,10 +6696,14 @@ function applyUserDisplayPreferences(prefsOverride = null) {
         document.documentElement.removeAttribute("data-has-custom-font-color");
     }
 
-    syncUserSettingsModalControls({ fontSize, headingFont, bodyFont, fontColor });
+    syncUserSettingsModalControls({ theme, fontSize, headingFont, bodyFont, fontColor });
 }
 
-function syncUserSettingsModalControls({ fontSize, headingFont, bodyFont, fontColor }) {
+function syncUserSettingsModalControls({ theme, fontSize, headingFont, bodyFont, fontColor }) {
+    document.querySelectorAll("#userThemePickerGrid .theme-option-card").forEach(card => {
+        card.classList.toggle("active", card.dataset.theme === theme);
+    });
+
     document.querySelectorAll("#userFontSizeChips .user-settings-chip").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.size === fontSize);
     });
@@ -6745,6 +6732,7 @@ function openUserSettingsModal() {
     const saved = getUserDisplayPrefs();
     const storePref = storeSettings.preferences || {};
     draftUserDisplayPrefs = {
+        theme: normalizeThemeKey(saved.theme || storePref.theme || "default"),
         fontSize: saved.fontSize || storePref.fontSize || "standard",
         headingFont: saved.headingFont || storePref.headingFont || "cormorant",
         bodyFont: saved.bodyFont || "inter",
@@ -6773,6 +6761,12 @@ function closeUserSettingsModal(revert = true) {
     }
     document.body.classList.remove("modal-open");
     document.body.style.overflow = "";
+}
+
+function previewUserTheme(themeKey) {
+    if (!draftUserDisplayPrefs) openUserSettingsModal();
+    draftUserDisplayPrefs.theme = normalizeThemeKey(themeKey);
+    applyUserDisplayPreferences(draftUserDisplayPrefs);
 }
 
 function previewUserFontSize(sizeKey) {
@@ -6804,15 +6798,15 @@ function saveUserDisplaySettings() {
     localStorage.setItem(USER_DISPLAY_PREFS_KEY, JSON.stringify(draftUserDisplayPrefs));
     applyUserDisplayPreferences(draftUserDisplayPrefs);
     closeUserSettingsModal(false);
-    showToast("Display Settings Saved", "Your font colour, style, and size preferences are now active.");
+    showToast("Display Settings Saved", "Your theme, font colour, style, and size preferences are now active.");
 }
 
 function resetUserDisplaySettings() {
     localStorage.removeItem(USER_DISPLAY_PREFS_KEY);
-    const storePref = storeSettings.preferences || {};
     draftUserDisplayPrefs = {
-        fontSize: storePref.fontSize || "standard",
-        headingFont: storePref.headingFont || "cormorant",
+        theme: "default",
+        fontSize: "standard",
+        headingFont: "cormorant",
         bodyFont: "inter",
         fontColor: ""
     };
@@ -6821,14 +6815,7 @@ function resetUserDisplaySettings() {
 }
 
 function selectThemePreference(themeKey) {
-    document.querySelectorAll(".theme-option-card").forEach(c => c.classList.remove("active"));
-    const card = document.getElementById("themeOpt" + (themeKey.charAt(0).toUpperCase() + themeKey.slice(1)));
-    if (card) card.classList.add("active");
-
-    const hidden = document.getElementById("prefTheme");
-    if (hidden) hidden.value = themeKey;
-
-    document.documentElement.setAttribute("data-theme", themeKey);
+    previewUserTheme(themeKey);
 }
 
 function applyFontSizePreview(sizeKey) {
@@ -6843,10 +6830,8 @@ function saveAdminPreferences(event) {
     event.preventDefault();
     if (!storeSettings.preferences) storeSettings.preferences = {};
 
-    const theme = document.getElementById("prefTheme")?.value || "default";
     const statusPaused = document.getElementById("prefStatusPaused");
 
-    storeSettings.preferences.theme = theme;
     storeSettings.preferences.storeStatus = (statusPaused && statusPaused.checked) ? "paused" : "open";
     storeSettings.preferences.orderChime = !!document.getElementById("prefOrderChime")?.checked;
 
@@ -8371,6 +8356,7 @@ async function sendTestBroadcastToAdmin() {
     }
 }
 
+window.previewUserTheme = previewUserTheme;
 window.openUserSettingsModal = openUserSettingsModal;
 window.closeUserSettingsModal = closeUserSettingsModal;
 window.previewUserFontSize = previewUserFontSize;

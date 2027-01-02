@@ -2014,7 +2014,7 @@
                                         </div>
                                     </div>
 
-                                    <!-- Column 2: Theme & Store Preferences -->
+                                    <!-- Column 2: Store Operations -->
                                     <div style="display:flex; flex-direction:column; gap:24px;">
                                         <div
                                             style="background:#fff; border:1px solid var(--color-border); border-radius:var(--radius-lg); padding:24px; box-shadow:var(--shadow-sm);">
@@ -2023,112 +2023,16 @@
                                             <div>
                                                 <h4
                                                     style="font-size:1.05rem; color:var(--color-black); margin-bottom:2px;">
-                                                    <i class="fa-solid fa-palette"
-                                                        style="color:var(--color-gold); margin-right:6px;"></i> Theme &amp; Store Preferences
+                                                    <i class="fa-solid fa-store"
+                                                        style="color:var(--color-gold); margin-right:6px;"></i> Store Operations
                                                 </h4>
-                                                <p style="font-size:0.78rem; color:var(--color-text-muted);">Choose your visual palette and operational settings. Font colour, size, and style are managed in Display Settings.</p>
+                                                <p style="font-size:0.78rem; color:var(--color-text-muted);">Manage store availability and order alerts. Visual theme, font colour, size, and style are in Display Settings.</p>
                                             </div>
                                             <span class="badge badge-bestseller"
-                                                style="font-size:0.75rem; padding:4px 8px;">Preferences</span>
+                                                style="font-size:0.75rem; padding:4px 8px;">Operations</span>
                                         </div>
 
                                         <form id="adminPreferencesForm" onsubmit="saveAdminPreferences(event)">
-
-                                            <!-- Theme Palette Selector -->
-                                            <div style="margin-bottom:16px;">
-                                                <label
-                                                    style="font-size:0.8rem; font-weight:700; color:var(--color-black); display:block; margin-bottom:8px;">
-                                                    <i class="fa-solid fa-swatchbook"
-                                                        style="color:var(--color-gold); margin-right:4px;"></i> Visual
-                                                    Theme Palette
-                                                </label>
-                                                <div class="theme-picker-grid">
-                                                    <div class="theme-option-card active" id="themeOptDefault"
-                                                        onclick="selectThemePreference('default')">
-                                                        <div class="theme-preview-circles">
-                                                            <span class="theme-preview-swatch"
-                                                                style="background:#f7dbe3;"></span>
-                                                            <span class="theme-preview-swatch"
-                                                                style="background:#b98d4f;"></span>
-                                                            <span class="theme-preview-swatch"
-                                                                style="background:#ffffff;"></span>
-                                                        </div>
-                                                        <strong style="font-size:0.75rem; display:block;">Strand
-                                                            Blush</strong>
-                                                        <span
-                                                            style="font-size:0.68rem; color:var(--color-text-muted);">Signature</span>
-                                                    </div>
-
-                                                    <div class="theme-option-card" id="themeOptDark"
-                                                        onclick="selectThemePreference('dark')">
-                                                        <div class="theme-preview-circles">
-                                                            <span class="theme-preview-swatch"
-                                                                style="background:#141112;"></span>
-                                                            <span class="theme-preview-swatch"
-                                                                style="background:#c5a059;"></span>
-                                                            <span class="theme-preview-swatch"
-                                                                style="background:#241f20;"></span>
-                                                        </div>
-                                                        <strong style="font-size:0.75rem; display:block;">Midnight
-                                                            Dark</strong>
-                                                        <span
-                                                            style="font-size:0.68rem; color:var(--color-text-muted);">Velvet
-                                                            Obsidian</span>
-                                                    </div>
-
-                                                    <div class="theme-option-card" id="themeOptRosegold"
-                                                        onclick="selectThemePreference('rosegold')">
-                                                        <div class="theme-preview-circles">
-                                                            <span class="theme-preview-swatch"
-                                                                style="background:#fcedf2;"></span>
-                                                            <span class="theme-preview-swatch"
-                                                                style="background:#b76e79;"></span>
-                                                            <span class="theme-preview-swatch"
-                                                                style="background:#fff5f8;"></span>
-                                                        </div>
-                                                        <strong style="font-size:0.75rem; display:block;">Rose
-                                                            Gold</strong>
-                                                        <span
-                                                            style="font-size:0.68rem; color:var(--color-text-muted);">Metallic
-                                                            Pink</span>
-                                                    </div>
-
-                                                    <div class="theme-option-card" id="themeOptChampagne"
-                                                        onclick="selectThemePreference('champagne')">
-                                                        <div class="theme-preview-circles">
-                                                            <span class="theme-preview-swatch"
-                                                                style="background:#fbf5ea;"></span>
-                                                            <span class="theme-preview-swatch"
-                                                                style="background:#c2983b;"></span>
-                                                            <span class="theme-preview-swatch"
-                                                                style="background:#fdfbf7;"></span>
-                                                        </div>
-                                                        <strong
-                                                            style="font-size:0.75rem; display:block;">Champagne</strong>
-                                                        <span
-                                                            style="font-size:0.68rem; color:var(--color-text-muted);">Prestige
-                                                            Gold</span>
-                                                    </div>
-
-                                                    <div class="theme-option-card" id="themeOptEmerald"
-                                                        onclick="selectThemePreference('emerald')">
-                                                        <div class="theme-preview-circles">
-                                                            <span class="theme-preview-swatch"
-                                                                style="background:#e8f5e9;"></span>
-                                                            <span class="theme-preview-swatch"
-                                                                style="background:#00796b;"></span>
-                                                            <span class="theme-preview-swatch"
-                                                                style="background:#26a69a;"></span>
-                                                        </div>
-                                                        <strong style="font-size:0.75rem; display:block;">Emerald
-                                                            Luxe</strong>
-                                                        <span
-                                                            style="font-size:0.68rem; color:var(--color-text-muted);">Rich
-                                                            Jewel</span>
-                                                    </div>
-                                                </div>
-                                                <input type="hidden" id="prefTheme" value="default">
-                                            </div>
 
                                             <!-- Store Live Status -->
                                             <div
@@ -2847,6 +2751,62 @@
                     <p id="userSettingsPreviewText">Custom handcrafted jewelry made with love in Ghana.</p>
                 </div>
 
+                <!-- Visual Theme Palette -->
+                <div class="user-settings-group">
+                    <label class="user-settings-label">Visual Theme Palette</label>
+                    <div class="theme-picker-grid" id="userThemePickerGrid" style="grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); margin-bottom:0;">
+                        <div class="theme-option-card active" data-theme="default" id="themeOptDefault" onclick="previewUserTheme('default')">
+                            <div class="theme-preview-circles">
+                                <span class="theme-preview-swatch" style="background:#f7dbe3;"></span>
+                                <span class="theme-preview-swatch" style="background:#b98d4f;"></span>
+                                <span class="theme-preview-swatch" style="background:#ffffff;"></span>
+                            </div>
+                            <strong style="font-size:0.74rem; display:block;">Strand Blush</strong>
+                            <span style="font-size:0.66rem; color:var(--color-text-muted);">Signature</span>
+                        </div>
+
+                        <div class="theme-option-card" data-theme="lavender" id="themeOptLavender" onclick="previewUserTheme('lavender')">
+                            <div class="theme-preview-circles">
+                                <span class="theme-preview-swatch" style="background:#f4effa;"></span>
+                                <span class="theme-preview-swatch" style="background:#7e57a6;"></span>
+                                <span class="theme-preview-swatch" style="background:#faf7fe;"></span>
+                            </div>
+                            <strong style="font-size:0.74rem; display:block;">Lavender Pearl</strong>
+                            <span style="font-size:0.66rem; color:var(--color-text-muted);">Soft Amethyst</span>
+                        </div>
+
+                        <div class="theme-option-card" data-theme="rosegold" id="themeOptRosegold" onclick="previewUserTheme('rosegold')">
+                            <div class="theme-preview-circles">
+                                <span class="theme-preview-swatch" style="background:#fcedf2;"></span>
+                                <span class="theme-preview-swatch" style="background:#b76e79;"></span>
+                                <span class="theme-preview-swatch" style="background:#fff5f8;"></span>
+                            </div>
+                            <strong style="font-size:0.74rem; display:block;">Rose Gold</strong>
+                            <span style="font-size:0.66rem; color:var(--color-text-muted);">Metallic Pink</span>
+                        </div>
+
+                        <div class="theme-option-card" data-theme="champagne" id="themeOptChampagne" onclick="previewUserTheme('champagne')">
+                            <div class="theme-preview-circles">
+                                <span class="theme-preview-swatch" style="background:#fbf5ea;"></span>
+                                <span class="theme-preview-swatch" style="background:#c2983b;"></span>
+                                <span class="theme-preview-swatch" style="background:#fdfbf7;"></span>
+                            </div>
+                            <strong style="font-size:0.74rem; display:block;">Champagne</strong>
+                            <span style="font-size:0.66rem; color:var(--color-text-muted);">Prestige Gold</span>
+                        </div>
+
+                        <div class="theme-option-card" data-theme="emerald" id="themeOptEmerald" onclick="previewUserTheme('emerald')">
+                            <div class="theme-preview-circles">
+                                <span class="theme-preview-swatch" style="background:#e8f5e9;"></span>
+                                <span class="theme-preview-swatch" style="background:#00796b;"></span>
+                                <span class="theme-preview-swatch" style="background:#26a69a;"></span>
+                            </div>
+                            <strong style="font-size:0.74rem; display:block;">Emerald Luxe</strong>
+                            <span style="font-size:0.66rem; color:var(--color-text-muted);">Rich Jewel</span>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- 1. Font Size -->
                 <div class="user-settings-group">
                     <label class="user-settings-label">Font Size</label>
@@ -2907,9 +2867,9 @@
                             <span class="swatch-dot" style="background:#1e3a5f;"></span>
                             <small>Navy</small>
                         </button>
-                        <button type="button" class="user-color-swatch" data-color="#f5eeea" title="Soft Ivory (best on dark)" onclick="previewUserFontColor('#f5eeea')">
-                            <span class="swatch-dot" style="background:#f5eeea; border:1px solid #cbd5e1;"></span>
-                            <small>Ivory</small>
+                        <button type="button" class="user-color-swatch" data-color="#5e3b82" title="Amethyst Purple" onclick="previewUserFontColor('#5e3b82')">
+                            <span class="swatch-dot" style="background:#5e3b82;"></span>
+                            <small>Amethyst</small>
                         </button>
                     </div>
                     <div style="display:flex; align-items:center; gap:10px; margin-top:10px;">

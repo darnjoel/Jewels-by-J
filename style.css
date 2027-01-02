@@ -122,66 +122,14 @@ html[data-has-custom-font-color="true"] .drawer-menu-link {
 }
 
 /* Preferences: Theme Palettes */
-html[data-theme="dark"] {
-    --color-cream: #141112;
-    --color-surface: #1b1718;
-    --color-surface-soft: #241f20;
-    --color-black: #faf6f5;
-    --color-black-light: #ece6e4;
-    --color-text: #f5eeea;
-    --color-text-muted: #b8aaa4;
-    --color-text-subtle: #8a7c76;
-    --color-border: #332b2c;
-    --color-border-light: #3d3335;
-    --color-blush: #3b282e;
-    --color-wine: #52313a;
-    --color-blush-soft: #281a1f;
-    --color-gold: #c5a059;
-    --color-gold-light: #dfc082;
-    background-color: #141112 !important;
-    color: #f5eeea !important;
-}
-
-html[data-theme="dark"] body {
-    background-color: #141112 !important;
-    color: #f5eeea !important;
-}
-
-html[data-theme="dark"] .admin-dashboard-wrap,
-html[data-theme="dark"] .admin-settings-card,
-html[data-theme="dark"] .admin-stat-card,
-html[data-theme="dark"] .admin-auth-card,
-html[data-theme="dark"] .auth-modal-card,
-html[data-theme="dark"] .modal-card,
-html[data-theme="dark"] .quick-modal-card,
-html[data-theme="dark"] .checkout-card {
-    background: #1b1718 !important;
-    color: #f5eeea !important;
-    border-color: #332b2c !important;
-}
-
-html[data-theme="dark"] .customizer-input-field,
-html[data-theme="dark"] .shop-select,
-html[data-theme="dark"] select,
-html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
-html[data-theme="dark"] textarea {
-    background: #241f20 !important;
-    color: #f5eeea !important;
-    border-color: #3d3335 !important;
-}
-
-html[data-theme="dark"] .admin-table th {
-    background: #241f20 !important;
-    color: #dfc082 !important;
-}
-
-html[data-theme="dark"] .admin-table td {
-    border-color: #332b2c !important;
-    color: #f5eeea !important;
-}
-
-html[data-theme="dark"] .admin-table tr:hover {
-    background: rgba(197, 160, 89, 0.08) !important;
+html[data-theme="lavender"] {
+    --color-blush: #f4effa;
+    --color-wine: #e4d8f2;
+    --color-blush-soft: #faf7fe;
+    --color-gold: #7e57a6;
+    --color-gold-light: #a682cc;
+    --color-gold-glow: rgba(126, 87, 166, 0.25);
+    --color-border: #e4daf0;
 }
 
 html[data-theme="rosegold"] {
