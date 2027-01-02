@@ -3794,6 +3794,12 @@ body.modal-open {
     margin-top: 24px;
 }
 
+.account-actions-group .account-signout-btn {
+    grid-column: 1 / -1;
+    justify-self: center;
+    min-width: 55%;
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    HEADER ACTION ICONS (SEARCH, FAVORITES, CART) & ADMIN CONTROLS
    Taken off completely from both customer and admin website header view.
