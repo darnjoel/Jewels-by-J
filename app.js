@@ -1484,7 +1484,8 @@ function openQuickView(productId) {
         }
     }
 
-    document.getElementById("modalProductDesc").textContent = p.description;
+    const modalDescEl = document.getElementById("modalProductDesc");
+    if (modalDescEl) modalDescEl.textContent = "";
     document.getElementById("modalQtyVal").textContent = "1";
 
     // Options Pills
