@@ -192,6 +192,9 @@
             <li><a href="#track" class="drawer-menu-link" data-nav="track"><i class="fa-solid fa-truck-fast"
                         style="margin-right:8px; color:var(--color-gold);"></i> Track Your Order <i
                         class="fa-solid fa-chevron-right"></i></a></li>
+            <li><a href="#settings" class="drawer-menu-link" onclick="event.preventDefault(); closeMobileDrawer(); openUserSettingsModal();"><i class="fa-solid fa-sliders"
+                        style="margin-right:8px; color:var(--color-gold);"></i> Display Settings <i
+                        class="fa-solid fa-chevron-right"></i></a></li>
             <li id="drawerAdminItem" style="display:none;"><a href="#admin" class="drawer-menu-link" data-nav="admin"><i class="fa-solid fa-shield-halved"
                         style="margin-right:8px; color:var(--color-gold);"></i> Admin Portal <i
                         class="fa-solid fa-chevron-right"></i></a></li>
@@ -2861,6 +2864,116 @@
         </div>
     </div>
 
+    <!-- User Display Settings Modal (Font Color, Style & Size) -->
+    <div class="auth-modal-backdrop modal-backdrop" id="userSettingsModalBackdrop" style="display:none;"
+        onclick="if(event.target === this) closeUserSettingsModal()">
+        <div class="auth-modal-card modal-card user-settings-modal-card" role="dialog" aria-modal="true"
+            aria-labelledby="userSettingsModalTitle">
+            <button class="auth-close-btn" type="button" onclick="closeUserSettingsModal()" aria-label="Close display settings">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div style="padding:26px 24px 22px;">
+                <div style="border-bottom:1px solid var(--color-border); padding-bottom:12px; margin-bottom:18px;">
+                    <h3 id="userSettingsModalTitle" style="font-family:var(--font-heading); font-size:1.5rem; margin-bottom:4px; color:var(--color-black);">
+                        <i class="fa-solid fa-sliders" style="color:var(--color-gold); margin-right:6px;"></i> Display Settings
+                    </h3>
+                    <p style="font-size:0.83rem; color:var(--color-text-muted); margin:0;">
+                        Personalize how text looks across Jewels by J. Your choices are saved on this device.
+                    </p>
+                </div>
+
+                <!-- Live Preview Box -->
+                <div class="user-settings-preview" id="userSettingsPreviewBox">
+                    <span class="user-settings-preview-eyebrow">Live Preview</span>
+                    <h4 id="userSettingsPreviewHeading">Your name. Your style.</h4>
+                    <p id="userSettingsPreviewText">Custom handcrafted jewelry made with love in Ghana.</p>
+                </div>
+
+                <!-- 1. Font Size -->
+                <div class="user-settings-group">
+                    <label class="user-settings-label">Font Size</label>
+                    <div class="user-settings-chip-row" id="userFontSizeChips">
+                        <button type="button" class="user-settings-chip" data-size="compact" onclick="previewUserFontSize('compact')">Compact</button>
+                        <button type="button" class="user-settings-chip active" data-size="standard" onclick="previewUserFontSize('standard')">Standard</button>
+                        <button type="button" class="user-settings-chip" data-size="comfort" onclick="previewUserFontSize('comfort')">Comfort</button>
+                        <button type="button" class="user-settings-chip" data-size="large" onclick="previewUserFontSize('large')">Large</button>
+                    </div>
+                </div>
+
+                <!-- 2. Font Style (Headings & Body) -->
+                <div class="user-settings-group">
+                    <label class="user-settings-label" for="userHeadingFontSelect">Heading Font Style</label>
+                    <select id="userHeadingFontSelect" class="shop-select" style="width:100%; padding:10px 12px; font-size:0.88rem;" onchange="previewUserHeadingFont(this.value)">
+                        <option value="cormorant">Editorial Serif (Cormorant Garamond)</option>
+                        <option value="playfair">Classic Luxe (Playfair Display)</option>
+                        <option value="modern">Modern Clean (Inter)</option>
+                        <option value="script">Signature Script (Great Vibes)</option>
+                    </select>
+                </div>
+
+                <div class="user-settings-group">
+                    <label class="user-settings-label" for="userBodyFontSelect">Body Text Style</label>
+                    <select id="userBodyFontSelect" class="shop-select" style="width:100%; padding:10px 12px; font-size:0.88rem;" onchange="previewUserBodyFont(this.value)">
+                        <option value="inter">Modern Sans (Inter — Default)</option>
+                        <option value="serif">Classic Serif (Cormorant Garamond)</option>
+                        <option value="playfair">Elegant Serif (Playfair Display)</option>
+                        <option value="system">Clean System Font</option>
+                    </select>
+                </div>
+
+                <!-- 3. Font Color -->
+                <div class="user-settings-group">
+                    <label class="user-settings-label">Font Colour</label>
+                    <div class="user-color-swatch-row" id="userFontColorSwatches">
+                        <button type="button" class="user-color-swatch active" data-color="" title="Default Theme Colour" onclick="previewUserFontColor('')">
+                            <span class="swatch-dot" style="background:linear-gradient(135deg,#1f1a1b 50%,#faf6f5 50%);"></span>
+                            <small>Default</small>
+                        </button>
+                        <button type="button" class="user-color-swatch" data-color="#1a1a1a" title="Charcoal Black" onclick="previewUserFontColor('#1a1a1a')">
+                            <span class="swatch-dot" style="background:#1a1a1a;"></span>
+                            <small>Black</small>
+                        </button>
+                        <button type="button" class="user-color-swatch" data-color="#4e342e" title="Espresso Brown" onclick="previewUserFontColor('#4e342e')">
+                            <span class="swatch-dot" style="background:#4e342e;"></span>
+                            <small>Espresso</small>
+                        </button>
+                        <button type="button" class="user-color-swatch" data-color="#7c5611" title="Royal Gold" onclick="previewUserFontColor('#7c5611')">
+                            <span class="swatch-dot" style="background:#7c5611;"></span>
+                            <small>Gold</small>
+                        </button>
+                        <button type="button" class="user-color-swatch" data-color="#7a2640" title="Rose Berry" onclick="previewUserFontColor('#7a2640')">
+                            <span class="swatch-dot" style="background:#7a2640;"></span>
+                            <small>Berry</small>
+                        </button>
+                        <button type="button" class="user-color-swatch" data-color="#1e3a5f" title="Midnight Navy" onclick="previewUserFontColor('#1e3a5f')">
+                            <span class="swatch-dot" style="background:#1e3a5f;"></span>
+                            <small>Navy</small>
+                        </button>
+                        <button type="button" class="user-color-swatch" data-color="#f5eeea" title="Soft Ivory (best on dark)" onclick="previewUserFontColor('#f5eeea')">
+                            <span class="swatch-dot" style="background:#f5eeea; border:1px solid #cbd5e1;"></span>
+                            <small>Ivory</small>
+                        </button>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:10px; margin-top:10px;">
+                        <label for="userCustomColorPicker" style="font-size:0.78rem; color:var(--color-text-muted);">Or pick a custom colour:</label>
+                        <input type="color" id="userCustomColorPicker" value="#1a1a1a" onchange="previewUserFontColor(this.value)"
+                            style="width:38px; height:28px; padding:1px; border:1px solid var(--color-border); border-radius:6px; cursor:pointer; background:#fff;">
+                        <span id="userCustomColorHex" style="font-size:0.76rem; color:var(--color-text-muted); font-family:monospace;">Default</span>
+                    </div>
+                </div>
+
+                <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:20px; padding-top:14px; border-top:1px solid var(--color-border);">
+                    <button type="button" class="btn btn-primary btn-sm" style="flex:1;" onclick="saveUserDisplaySettings()">
+                        <i class="fa-solid fa-check"></i> Save Settings
+                    </button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="resetUserDisplaySettings()">
+                        <i class="fa-solid fa-rotate-left"></i> Reset
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ═══════════════════════════════════════════════════════════════════════
        7B. AUTHENTICATION MODAL (LOG IN & SIGN UP)
        ═══════════════════════════════════════════════════════════════════════ -->
@@ -3105,6 +3218,9 @@
                         </button>
                         <button class="btn btn-outline btn-sm" onclick="closeAuthModal(); navigateTo('shop');">
                             <i class="fa-solid fa-bag-shopping"></i> Shop Pieces
+                        </button>
+                        <button class="btn btn-outline btn-sm" onclick="closeAuthModal(); openUserSettingsModal();">
+                            <i class="fa-solid fa-sliders"></i> Display Settings
                         </button>
                         <button class="btn btn-outline btn-sm" onclick="closeAuthModal(); navigateTo('track');">
                             <i class="fa-solid fa-truck-fast"></i> Track Order

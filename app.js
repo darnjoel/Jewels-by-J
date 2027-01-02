@@ -6673,6 +6673,151 @@ function applyStoredPreferences() {
 
     const headingSelect = document.getElementById("prefHeadingFont");
     if (headingSelect) headingSelect.value = headingFont;
+
+    // Apply per-user display settings on top of store defaults
+    applyUserDisplayPreferences();
+}
+
+// ── Customer / User Display Settings (Font Colour, Style & Size) ──
+const USER_DISPLAY_PREFS_KEY = "j_user_display_prefs";
+
+function getUserDisplayPrefs() {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(USER_DISPLAY_PREFS_KEY) || "null");
+        return (parsed && typeof parsed === "object") ? parsed : {};
+    } catch {
+        return {};
+    }
+}
+
+let draftUserDisplayPrefs = null;
+
+function applyUserDisplayPreferences(prefsOverride = null) {
+    const prefs = prefsOverride || getUserDisplayPrefs();
+    const storePref = storeSettings.preferences || {};
+
+    const fontSize = prefs.fontSize || storePref.fontSize || "standard";
+    const headingFont = prefs.headingFont || storePref.headingFont || "cormorant";
+    const bodyFont = prefs.bodyFont || "inter";
+    const fontColor = (prefs.fontColor || "").trim();
+
+    document.documentElement.setAttribute("data-font-size", fontSize);
+    document.documentElement.setAttribute("data-heading-font", headingFont);
+    document.documentElement.setAttribute("data-body-font", bodyFont);
+
+    if (fontColor && /^#[0-9a-fA-F]{6}$/.test(fontColor)) {
+        document.documentElement.style.setProperty("--user-font-color", fontColor);
+        document.documentElement.setAttribute("data-has-custom-font-color", "true");
+    } else {
+        document.documentElement.style.removeProperty("--user-font-color");
+        document.documentElement.removeAttribute("data-has-custom-font-color");
+    }
+
+    syncUserSettingsModalControls({ fontSize, headingFont, bodyFont, fontColor });
+}
+
+function syncUserSettingsModalControls({ fontSize, headingFont, bodyFont, fontColor }) {
+    document.querySelectorAll("#userFontSizeChips .user-settings-chip").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.size === fontSize);
+    });
+
+    const headingSel = document.getElementById("userHeadingFontSelect");
+    if (headingSel) headingSel.value = headingFont;
+
+    const bodySel = document.getElementById("userBodyFontSelect");
+    if (bodySel) bodySel.value = bodyFont;
+
+    document.querySelectorAll("#userFontColorSwatches .user-color-swatch").forEach(btn => {
+        btn.classList.toggle("active", (btn.dataset.color || "").toLowerCase() === (fontColor || "").toLowerCase());
+    });
+
+    const picker = document.getElementById("userCustomColorPicker");
+    const hexLabel = document.getElementById("userCustomColorHex");
+    if (fontColor && /^#[0-9a-fA-F]{6}$/.test(fontColor)) {
+        if (picker) picker.value = fontColor;
+        if (hexLabel) hexLabel.textContent = fontColor.toUpperCase();
+    } else {
+        if (hexLabel) hexLabel.textContent = "Default";
+    }
+}
+
+function openUserSettingsModal() {
+    const saved = getUserDisplayPrefs();
+    const storePref = storeSettings.preferences || {};
+    draftUserDisplayPrefs = {
+        fontSize: saved.fontSize || storePref.fontSize || "standard",
+        headingFont: saved.headingFont || storePref.headingFont || "cormorant",
+        bodyFont: saved.bodyFont || "inter",
+        fontColor: saved.fontColor || ""
+    };
+    syncUserSettingsModalControls(draftUserDisplayPrefs);
+
+    const backdrop = document.getElementById("userSettingsModalBackdrop");
+    if (backdrop) {
+        backdrop.style.display = "flex";
+        backdrop.classList.add("active");
+        document.body.classList.add("modal-open");
+        document.body.style.overflow = "hidden";
+    }
+}
+
+function closeUserSettingsModal(revert = true) {
+    if (revert && draftUserDisplayPrefs) {
+        applyUserDisplayPreferences();
+    }
+    draftUserDisplayPrefs = null;
+    const backdrop = document.getElementById("userSettingsModalBackdrop");
+    if (backdrop) {
+        backdrop.classList.remove("active");
+        backdrop.style.display = "none";
+    }
+    document.body.classList.remove("modal-open");
+    document.body.style.overflow = "";
+}
+
+function previewUserFontSize(sizeKey) {
+    if (!draftUserDisplayPrefs) openUserSettingsModal();
+    draftUserDisplayPrefs.fontSize = sizeKey;
+    applyUserDisplayPreferences(draftUserDisplayPrefs);
+}
+
+function previewUserHeadingFont(fontKey) {
+    if (!draftUserDisplayPrefs) openUserSettingsModal();
+    draftUserDisplayPrefs.headingFont = fontKey;
+    applyUserDisplayPreferences(draftUserDisplayPrefs);
+}
+
+function previewUserBodyFont(fontKey) {
+    if (!draftUserDisplayPrefs) openUserSettingsModal();
+    draftUserDisplayPrefs.bodyFont = fontKey;
+    applyUserDisplayPreferences(draftUserDisplayPrefs);
+}
+
+function previewUserFontColor(colorHex) {
+    if (!draftUserDisplayPrefs) openUserSettingsModal();
+    draftUserDisplayPrefs.fontColor = (colorHex || "").trim();
+    applyUserDisplayPreferences(draftUserDisplayPrefs);
+}
+
+function saveUserDisplaySettings() {
+    if (!draftUserDisplayPrefs) return;
+    localStorage.setItem(USER_DISPLAY_PREFS_KEY, JSON.stringify(draftUserDisplayPrefs));
+    applyUserDisplayPreferences(draftUserDisplayPrefs);
+    closeUserSettingsModal(false);
+    showToast("Display Settings Saved", "Your font colour, style, and size preferences are now active.");
+}
+
+function resetUserDisplaySettings() {
+    localStorage.removeItem(USER_DISPLAY_PREFS_KEY);
+    const storePref = storeSettings.preferences || {};
+    draftUserDisplayPrefs = {
+        fontSize: storePref.fontSize || "standard",
+        headingFont: storePref.headingFont || "cormorant",
+        bodyFont: "inter",
+        fontColor: ""
+    };
+    applyUserDisplayPreferences(draftUserDisplayPrefs);
+    showToast("Settings Reset", "Display settings restored to default.");
 }
 
 function selectThemePreference(themeKey) {
@@ -8230,6 +8375,14 @@ async function sendTestBroadcastToAdmin() {
     }
 }
 
+window.openUserSettingsModal = openUserSettingsModal;
+window.closeUserSettingsModal = closeUserSettingsModal;
+window.previewUserFontSize = previewUserFontSize;
+window.previewUserHeadingFont = previewUserHeadingFont;
+window.previewUserBodyFont = previewUserBodyFont;
+window.previewUserFontColor = previewUserFontColor;
+window.saveUserDisplaySettings = saveUserDisplaySettings;
+window.resetUserDisplaySettings = resetUserDisplaySettings;
 window.renderAdminVideos = renderAdminVideos;
 window.addAdminClientVideo = addAdminClientVideo;
 window.deleteAdminClientVideo = deleteAdminClientVideo;

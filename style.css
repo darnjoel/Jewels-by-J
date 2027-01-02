@@ -84,6 +84,42 @@ html[data-heading-font="playfair"] {
 html[data-heading-font="modern"] {
     --font-heading: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
+html[data-heading-font="script"] {
+    --font-heading: 'Great Vibes', cursive;
+}
+
+/* Preferences: Body Typography */
+html[data-body-font="inter"],
+html:not([data-body-font]) {
+    --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+html[data-body-font="serif"] {
+    --font-body: 'Cormorant Garamond', Georgia, serif;
+}
+html[data-body-font="playfair"] {
+    --font-body: 'Playfair Display', Georgia, serif;
+}
+html[data-body-font="system"] {
+    --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+}
+
+/* User Custom Font Color Override */
+html[data-has-custom-font-color="true"] body,
+html[data-has-custom-font-color="true"] p,
+html[data-has-custom-font-color="true"] h1,
+html[data-has-custom-font-color="true"] h2,
+html[data-has-custom-font-color="true"] h3,
+html[data-has-custom-font-color="true"] h4,
+html[data-has-custom-font-color="true"] .product-card-title,
+html[data-has-custom-font-color="true"] .hero-heading,
+html[data-has-custom-font-color="true"] .hero-desc,
+html[data-has-custom-font-color="true"] .shop-title,
+html[data-has-custom-font-color="true"] .shop-subtitle,
+html[data-has-custom-font-color="true"] .about-heading,
+html[data-has-custom-font-color="true"] .about-text,
+html[data-has-custom-font-color="true"] .drawer-menu-link {
+    color: var(--user-font-color) !important;
+}
 
 /* Preferences: Theme Palettes */
 html[data-theme="dark"] {
@@ -3586,6 +3622,132 @@ body.modal-open {
     .admin-settings-grid {
         grid-template-columns: 1fr;
     }
+}
+
+/* User Display Settings Modal */
+.user-settings-modal-card {
+    max-width: 500px;
+    width: 94%;
+}
+
+.user-settings-preview {
+    background: var(--color-surface-soft);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 16px 18px;
+    margin-bottom: 18px;
+    text-align: center;
+}
+
+.user-settings-preview-eyebrow {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-gold);
+    margin-bottom: 6px;
+}
+
+.user-settings-preview h4 {
+    font-family: var(--font-heading);
+    font-size: 1.55rem;
+    margin: 0 0 4px;
+    color: var(--color-black);
+}
+
+.user-settings-preview p {
+    font-family: var(--font-body);
+    font-size: 0.88rem;
+    margin: 0;
+    color: var(--color-text-muted);
+}
+
+.user-settings-group {
+    margin-bottom: 16px;
+}
+
+.user-settings-label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--color-black);
+    margin-bottom: 8px;
+}
+
+.user-settings-chip-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+
+@media (max-width: 440px) {
+    .user-settings-chip-row {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+.user-settings-chip {
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--color-border);
+    background: #ffffff;
+    color: var(--color-black);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.user-settings-chip:hover {
+    border-color: var(--color-gold);
+}
+
+.user-settings-chip.active {
+    background: var(--color-black);
+    border-color: var(--color-black);
+    color: #ffffff;
+}
+
+.user-color-swatch-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.user-color-swatch {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 8px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--color-border);
+    background: #ffffff;
+    cursor: pointer;
+    min-width: 58px;
+    transition: all 0.2s ease;
+}
+
+.user-color-swatch .swatch-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: block;
+}
+
+.user-color-swatch small {
+    font-size: 0.68rem;
+    color: var(--color-text-muted);
+    font-weight: 600;
+}
+
+.user-color-swatch.active {
+    border-color: var(--color-gold);
+    background: #fffaf2;
+    box-shadow: 0 2px 8px rgba(200, 149, 44, 0.18);
 }
 
 .auth-input-wrap.has-success input {
