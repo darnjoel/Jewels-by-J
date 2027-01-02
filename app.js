@@ -6844,13 +6844,9 @@ function saveAdminPreferences(event) {
     if (!storeSettings.preferences) storeSettings.preferences = {};
 
     const theme = document.getElementById("prefTheme")?.value || "default";
-    const fontSize = document.getElementById("prefFontSize")?.value || "standard";
-    const headingFont = document.getElementById("prefHeadingFont")?.value || "cormorant";
     const statusPaused = document.getElementById("prefStatusPaused");
 
     storeSettings.preferences.theme = theme;
-    storeSettings.preferences.fontSize = fontSize;
-    storeSettings.preferences.headingFont = headingFont;
     storeSettings.preferences.storeStatus = (statusPaused && statusPaused.checked) ? "paused" : "open";
     storeSettings.preferences.orderChime = !!document.getElementById("prefOrderChime")?.checked;
 

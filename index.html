@@ -2014,7 +2014,7 @@
                                         </div>
                                     </div>
 
-                                    <!-- Column 2: Theme, Font Size & Preferences -->
+                                    <!-- Column 2: Theme & Store Preferences -->
                                     <div style="display:flex; flex-direction:column; gap:24px;">
                                         <div
                                             style="background:#fff; border:1px solid var(--color-border); border-radius:var(--radius-lg); padding:24px; box-shadow:var(--shadow-sm);">
@@ -2024,11 +2024,9 @@
                                                 <h4
                                                     style="font-size:1.05rem; color:var(--color-black); margin-bottom:2px;">
                                                     <i class="fa-solid fa-palette"
-                                                        style="color:var(--color-gold); margin-right:6px;"></i> Theme,
-                                                    Font Size &amp; Preferences
+                                                        style="color:var(--color-gold); margin-right:6px;"></i> Theme &amp; Store Preferences
                                                 </h4>
-                                                <p style="font-size:0.78rem; color:var(--color-text-muted);">Choose your
-                                                    visual palette, typography scaling, and operational settings.</p>
+                                                <p style="font-size:0.78rem; color:var(--color-text-muted);">Choose your visual palette and operational settings. Font colour, size, and style are managed in Display Settings.</p>
                                             </div>
                                             <span class="badge badge-bestseller"
                                                 style="font-size:0.75rem; padding:4px 8px;">Preferences</span>
@@ -2130,46 +2128,6 @@
                                                     </div>
                                                 </div>
                                                 <input type="hidden" id="prefTheme" value="default">
-                                            </div>
-
-                                            <!-- Font Size & Heading Typography Grid -->
-                                            <div
-                                                style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">
-                                                <div
-                                                    style="background:var(--color-surface-soft); padding:14px; border-radius:var(--radius-md); border:1px solid var(--color-border);">
-                                                    <label
-                                                        style="font-size:0.78rem; font-weight:700; color:var(--color-black); display:block; margin-bottom:6px;">
-                                                        <i class="fa-solid fa-text-height"
-                                                            style="color:var(--color-gold); margin-right:4px;"></i> Font
-                                                        Size Scale
-                                                    </label>
-                                                    <select id="prefFontSize" class="shop-select"
-                                                        style="width:100%; padding:6px 8px; font-size:0.82rem;"
-                                                        onchange="applyFontSizePreview(this.value)">
-                                                        <option value="compact">Compact (14.5px)</option>
-                                                        <option value="standard" selected>Standard (16px)</option>
-                                                        <option value="comfort">Comfort (17.5px)</option>
-                                                        <option value="large">Large / Legible (19px)</option>
-                                                    </select>
-                                                </div>
-
-                                                <div
-                                                    style="background:var(--color-surface-soft); padding:14px; border-radius:var(--radius-md); border:1px solid var(--color-border);">
-                                                    <label
-                                                        style="font-size:0.78rem; font-weight:700; color:var(--color-black); display:block; margin-bottom:6px;">
-                                                        <i class="fa-solid fa-font"
-                                                            style="color:var(--color-gold); margin-right:4px;"></i>
-                                                        Heading Typography
-                                                    </label>
-                                                    <select id="prefHeadingFont" class="shop-select"
-                                                        style="width:100%; padding:6px 8px; font-size:0.82rem;"
-                                                        onchange="applyHeadingFontPreview(this.value)">
-                                                        <option value="cormorant" selected>Cormorant (Luxury Serif)
-                                                        </option>
-                                                        <option value="playfair">Playfair (Glamour Serif)</option>
-                                                        <option value="modern">Inter (Clean Modern Sans)</option>
-                                                    </select>
-                                                </div>
                                             </div>
 
                                             <!-- Store Live Status -->
