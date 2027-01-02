@@ -2912,7 +2912,7 @@ function clearAuthFeedback() {
         }
     });
 
-    ["loginEmailWrap", "loginPasswordWrap", "signupNameWrap", "signupPhoneWrap", "signupEmailWrap", "signupPasswordWrap", "forgotEmailWrap"].forEach(id => {
+    ["loginEmailWrap", "loginPasswordWrap", "signupNameWrap", "signupPhoneWrap", "signupEmailWrap", "signupPasswordWrap", "forgotPhoneWrap", "forgotEmailWrap", "forgotOtpWrap", "forgotNewPasswordWrap", "forgotNewPasswordConfirmWrap"].forEach(id => {
         const el = document.getElementById(id);
         if (el) {
             el.classList.remove("has-error");
@@ -2941,6 +2941,7 @@ function initAuthSystem() {
     const signupForm = document.getElementById("signupForm");
     const signupPasswordInput = document.getElementById("signupPassword");
     const forgotForm = document.getElementById("forgotPasswordForm");
+    const forgotOtpVerifyForm = document.getElementById("forgotOtpVerifyForm");
     const recoveryForm = document.getElementById("passwordRecoveryForm");
     const navAuthBtn = document.getElementById("navAuthBtn");
 
@@ -3090,6 +3091,7 @@ function initAuthSystem() {
     });
 
     forgotForm?.addEventListener("submit", handleForgotPassword);
+    forgotOtpVerifyForm?.addEventListener("submit", handleVerifyForgotOtpAndReset);
 
     recoveryForm?.addEventListener("submit", async event => {
         event.preventDefault();
@@ -3221,6 +3223,70 @@ function openAuthModal(initialTab = "login") {
     document.body.style.overflow = "hidden";
 }
 
+let forgotResetMode = "phone";
+let forgotResetTarget = "";
+let forgotOtpCooldownTimer = null;
+
+function normalizeGhanaPhoneE164(rawPhone = "") {
+    const cleaned = String(rawPhone).trim().replace(/[\s\-()]/g, "");
+    if (!cleaned) return "";
+    if (/^\+\d{9,15}$/.test(cleaned)) return cleaned;
+    if (/^00\d{9,15}$/.test(cleaned)) return `+${cleaned.slice(2)}`;
+    if (/^233\d{9}$/.test(cleaned)) return `+${cleaned}`;
+    if (/^0\d{9}$/.test(cleaned)) return `+233${cleaned.slice(1)}`;
+    return cleaned.startsWith("+") ? cleaned : "";
+}
+
+function toggleForgotResetMode(forceMode = null) {
+    forgotResetMode = forceMode || (forgotResetMode === "phone" ? "email" : "phone");
+    const isPhone = forgotResetMode === "phone";
+
+    const phoneGroup = document.getElementById("forgotPhoneGroup");
+    const emailGroup = document.getElementById("forgotEmailGroup");
+    const subtitle = document.getElementById("forgotSubtitle");
+    const submitBtn = document.getElementById("forgotPasswordSubmitBtn");
+    const toggleLink = document.getElementById("toggleForgotModeLink");
+    const verifyForm = document.getElementById("forgotOtpVerifyForm");
+
+    clearAuthFeedback();
+    if (verifyForm) verifyForm.style.display = "none";
+    if (phoneGroup) phoneGroup.style.display = isPhone ? "block" : "none";
+    if (emailGroup) emailGroup.style.display = isPhone ? "none" : "block";
+    if (subtitle) {
+        subtitle.textContent = isPhone
+            ? "Enter the mobile number you used to create your account and we'll send you an OTP."
+            : "Enter your account email and we'll send you a secure reset link.";
+    }
+    if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = isPhone ? "Send OTP to My Phone" : "Send Reset Link";
+    }
+    if (toggleLink) {
+        toggleLink.textContent = isPhone ? "Reset with email instead" : "Reset with mobile OTP instead";
+    }
+    document.getElementById(isPhone ? "forgotPhone" : "forgotEmail")?.focus();
+}
+
+function startForgotOtpCooldown(seconds = 60) {
+    const btn = document.getElementById("forgotPasswordSubmitBtn");
+    if (!btn) return;
+    if (forgotOtpCooldownTimer) clearInterval(forgotOtpCooldownTimer);
+    let remaining = seconds;
+    btn.disabled = true;
+    btn.innerHTML = `<i class="fa-solid fa-clock"></i> Resend OTP (${remaining}s)`;
+    forgotOtpCooldownTimer = setInterval(() => {
+        remaining--;
+        if (remaining <= 0) {
+            clearInterval(forgotOtpCooldownTimer);
+            forgotOtpCooldownTimer = null;
+            btn.disabled = false;
+            btn.textContent = forgotResetMode === "phone" ? "Send OTP to My Phone" : "Send Reset Link";
+        } else {
+            btn.innerHTML = `<i class="fa-solid fa-clock"></i> Resend OTP (${remaining}s)`;
+        }
+    }, 1000);
+}
+
 function openForgotPasswordPanel() {
     clearAuthFeedback();
     const backdrop = document.getElementById("authModalBackdrop");
@@ -3231,6 +3297,8 @@ function openForgotPasswordPanel() {
     document.getElementById("panelAccount")?.classList.remove("active");
     document.getElementById("panelForgotPassword")?.classList.add("active");
 
+    toggleForgotResetMode("phone");
+
     const loginEmail = document.getElementById("loginEmail")?.value.trim() || "";
     const forgotEmail = document.getElementById("forgotEmail");
     if (forgotEmail && loginEmail && !forgotEmail.value) {
@@ -3240,7 +3308,7 @@ function openForgotPasswordPanel() {
     backdrop.classList.add("active");
     document.body.classList.add("modal-open");
     document.body.style.overflow = "hidden";
-    forgotEmail?.focus();
+    document.getElementById("forgotPhone")?.focus();
 }
 
 function openLoginFromForgot() {
@@ -3339,9 +3407,74 @@ async function handleForgotPassword(event) {
     const forgotPanel = document.getElementById("panelForgotPassword");
     const usingForgotPanel = forgotPanel?.classList.contains("active");
     const feedbackBoxId = usingForgotPanel ? "forgotPasswordFeedbackBox" : "loginFeedbackBox";
+    const submitBtn = document.getElementById("forgotPasswordSubmitBtn");
+
+    if (!supabaseClient || !isSupabaseReady) {
+        showAuthFeedback(feedbackBoxId, "error", "Reset unavailable", "Supabase is not configured. Please contact the store.");
+        return;
+    }
+
+    // ── Mobile Number SMS OTP Flow ──
+    if (usingForgotPanel && forgotResetMode === "phone") {
+        const phoneInput = document.getElementById("forgotPhone");
+        const phoneWrap = document.getElementById("forgotPhoneWrap");
+        const normalizedPhone = normalizeGhanaPhoneE164(phoneInput?.value || "");
+
+        if (!/^\+\d{9,15}$/.test(normalizedPhone)) {
+            phoneWrap?.classList.add("has-error");
+            showAuthFeedback(
+                feedbackBoxId,
+                "error",
+                "Invalid Mobile Number",
+                "Enter a valid mobile number (e.g. 054 123 4567 or +233541234567)."
+            );
+            triggerCardShake();
+            phoneInput?.focus();
+            return;
+        }
+
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Sending OTP...';
+        }
+
+        try {
+            const { error } = await supabaseClient.auth.signInWithOtp({
+                phone: normalizedPhone,
+                options: { shouldCreateUser: false },
+            });
+            if (error) throw error;
+
+            forgotResetTarget = normalizedPhone;
+            showAuthFeedback(
+                feedbackBoxId,
+                "success",
+                "OTP Sent",
+                `A verification code has been sent to ${normalizedPhone}. Enter it below to create your new password.`
+            );
+            const verifyForm = document.getElementById("forgotOtpVerifyForm");
+            if (verifyForm) verifyForm.style.display = "block";
+            document.getElementById("forgotOtpCode")?.focus();
+            startForgotOtpCooldown(60);
+        } catch (error) {
+            console.error("Supabase SMS OTP reset failed:", error);
+            const msg = /phone provider|sms|unsupported/i.test(error?.message || "")
+                ? "SMS OTP is not yet enabled in Supabase Authentication (Providers → Phone). You can click 'Reset with email instead' below."
+                : /signups not allowed|user not found/i.test(error?.message || "")
+                    ? "No account with SMS login was found for that mobile number. Try resetting with email instead."
+                    : formatPasswordResetError(error);
+            showAuthFeedback(feedbackBoxId, "error", "Could not send OTP", msg);
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = "Send OTP to My Phone";
+            }
+        }
+        return;
+    }
+
+    // ── Email Reset Link Flow (Fallback) ──
     const emailInput = document.getElementById(usingForgotPanel ? "forgotEmail" : "loginEmail");
     const emailWrap = document.getElementById(usingForgotPanel ? "forgotEmailWrap" : "loginEmailWrap");
-    const submitBtn = document.getElementById("forgotPasswordSubmitBtn");
     const email = emailInput?.value.trim().toLowerCase() || "";
 
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -3354,11 +3487,6 @@ async function handleForgotPassword(event) {
         );
         triggerCardShake();
         emailInput?.focus();
-        return;
-    }
-
-    if (!supabaseClient || !isSupabaseReady) {
-        showAuthFeedback(feedbackBoxId, "error", "Reset unavailable", "Supabase is not configured. Please contact the store.");
         return;
     }
 
@@ -3385,6 +3513,73 @@ async function handleForgotPassword(event) {
         if (submitBtn && usingForgotPanel) {
             submitBtn.disabled = false;
             submitBtn.textContent = "Send Reset Link";
+        }
+    }
+}
+
+async function handleVerifyForgotOtpAndReset(event) {
+    event.preventDefault();
+    clearAuthFeedback();
+
+    const otpCode = (document.getElementById("forgotOtpCode")?.value || "").trim();
+    const newPassword = document.getElementById("forgotNewPassword")?.value || "";
+    const confirmPassword = document.getElementById("forgotNewPasswordConfirm")?.value || "";
+    const submitBtn = document.getElementById("forgotVerifySubmitBtn");
+    const phone = forgotResetTarget || normalizeGhanaPhoneE164(document.getElementById("forgotPhone")?.value || "");
+
+    if (!/^\d{6,8}$/.test(otpCode)) {
+        document.getElementById("forgotOtpWrap")?.classList.add("has-error");
+        showAuthFeedback("forgotPasswordFeedbackBox", "error", "Invalid OTP", "Enter the 6-digit verification code sent to your mobile number.");
+        document.getElementById("forgotOtpCode")?.focus();
+        return;
+    }
+    if (!evaluatePasswordStrength(newPassword).isValid) {
+        document.getElementById("forgotNewPasswordWrap")?.classList.add("has-error");
+        showAuthFeedback("forgotPasswordFeedbackBox", "error", "Weak Password", "Use at least 8 characters including uppercase, lowercase, a number, and a special character.");
+        document.getElementById("forgotNewPassword")?.focus();
+        return;
+    }
+    if (newPassword !== confirmPassword) {
+        document.getElementById("forgotNewPasswordConfirmWrap")?.classList.add("has-error");
+        showAuthFeedback("forgotPasswordFeedbackBox", "error", "Passwords Do Not Match", "Re-enter the exact same new password in both fields.");
+        document.getElementById("forgotNewPasswordConfirm")?.focus();
+        return;
+    }
+
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Verifying &amp; Saving...';
+    }
+
+    try {
+        const { error: otpError } = await supabaseClient.auth.verifyOtp({
+            phone,
+            token: otpCode,
+            type: "sms",
+        });
+        if (otpError) throw otpError;
+
+        const { data, error: updateError } = await supabaseClient.auth.updateUser({
+            password: newPassword,
+        });
+        if (updateError) throw updateError;
+        if (data?.user) applySupabaseUser(data.user);
+
+        document.getElementById("forgotOtpVerifyForm")?.reset();
+        const verifyForm = document.getElementById("forgotOtpVerifyForm");
+        if (verifyForm) verifyForm.style.display = "none";
+        closeAuthModal();
+        showToast("Password Updated", "Your new password has been verified and saved in the database.");
+    } catch (error) {
+        console.error("Forgot password OTP verification failed:", error);
+        const msg = /expired|invalid|token/i.test(error?.message || "")
+            ? "That OTP code does not match or has expired. Please request a new code."
+            : error?.message || "Could not verify OTP or update your password.";
+        showAuthFeedback("forgotPasswordFeedbackBox", "error", "Verification Failed", msg);
+    } finally {
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Verify OTP & Save New Password";
         }
     }
 }
@@ -8358,6 +8553,7 @@ async function sendTestBroadcastToAdmin() {
 }
 
 window.previewUserTheme = previewUserTheme;
+window.toggleForgotResetMode = toggleForgotResetMode;
 window.openUserSettingsModal = openUserSettingsModal;
 window.closeUserSettingsModal = closeUserSettingsModal;
 window.previewUserFontSize = previewUserFontSize;

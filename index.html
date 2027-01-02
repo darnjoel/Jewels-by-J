@@ -3052,24 +3052,81 @@
                 <div class="auth-panel" id="panelForgotPassword">
                     <div class="auth-header-copy">
                         <h3>Reset Your Password</h3>
-                        <p>Enter your account email and we'll send you a secure reset link.</p>
+                        <p id="forgotSubtitle">Enter the mobile number you used to create your account and we'll send you an OTP.</p>
                     </div>
                     <div id="forgotPasswordFeedbackBox" class="auth-feedback-box" style="display:none;" role="alert"></div>
+
+                    <!-- Step 1: Request Mobile OTP -->
                     <form id="forgotPasswordForm" novalidate>
-                        <div class="auth-input-group">
+                        <div class="auth-input-group" id="forgotPhoneGroup">
+                            <label for="forgotPhone">Mobile Number</label>
+                            <div class="auth-input-wrap" id="forgotPhoneWrap">
+                                <input type="tel" id="forgotPhone" required placeholder="e.g. 054 123 4567 or +233541234567"
+                                    autocomplete="tel">
+                            </div>
+                            <small style="font-size:0.74rem; color:var(--color-text-muted); margin-top:4px; display:block;">
+                                Use the same mobile number you entered when creating your account.
+                            </small>
+                        </div>
+
+                        <div class="auth-input-group" id="forgotEmailGroup" style="display:none;">
                             <label for="forgotEmail">Email Address</label>
                             <div class="auth-input-wrap" id="forgotEmailWrap">
-                                <input type="email" id="forgotEmail" required placeholder="you@example.com"
+                                <input type="email" id="forgotEmail" placeholder="you@example.com"
                                     autocomplete="email">
                             </div>
                         </div>
+
                         <button type="submit" class="btn auth-submit-btn" id="forgotPasswordSubmitBtn">
-                            Send Reset Link
+                            Send OTP to My Phone
                         </button>
-                        <p class="auth-footer-prompt">
-                            Remembered your password? <a class="auth-switch-link" onclick="openLoginFromForgot()">Back to Log In</a>
-                        </p>
                     </form>
+
+                    <!-- Step 2: Enter Matching OTP & Create New Password -->
+                    <form id="forgotOtpVerifyForm" novalidate style="display:none; margin-top:16px; border-top:1px dashed var(--color-border); padding-top:16px;">
+                        <div class="auth-input-group">
+                            <label for="forgotOtpCode">6-Digit OTP Code</label>
+                            <div class="auth-input-wrap" id="forgotOtpWrap">
+                                <input type="text" id="forgotOtpCode" inputmode="numeric" maxlength="8" required
+                                    placeholder="Enter the OTP sent to your phone"
+                                    style="letter-spacing:2px; font-weight:600;">
+                            </div>
+                        </div>
+                        <div class="auth-input-group">
+                            <label for="forgotNewPassword">New Password</label>
+                            <div class="auth-input-wrap" id="forgotNewPasswordWrap">
+                                <input type="password" id="forgotNewPassword" required minlength="8"
+                                    autocomplete="new-password" placeholder="Min. 8 chars (upper, lower, number, symbol)">
+                                <button type="button" class="password-toggle-btn"
+                                    aria-label="Toggle password visibility"
+                                    onclick="togglePasswordVisibility('forgotNewPassword', this)">
+                                    <i class="fa-regular fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="auth-input-group">
+                            <label for="forgotNewPasswordConfirm">Confirm New Password</label>
+                            <div class="auth-input-wrap" id="forgotNewPasswordConfirmWrap">
+                                <input type="password" id="forgotNewPasswordConfirm" required minlength="8"
+                                    autocomplete="new-password" placeholder="Re-enter your new password">
+                                <button type="button" class="password-toggle-btn"
+                                    aria-label="Toggle password visibility"
+                                    onclick="togglePasswordVisibility('forgotNewPasswordConfirm', this)">
+                                    <i class="fa-regular fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn auth-submit-btn" id="forgotVerifySubmitBtn">
+                            Verify OTP &amp; Save New Password
+                        </button>
+                    </form>
+
+                    <p class="auth-footer-prompt" style="margin-top:14px;">
+                        <a class="auth-switch-link" id="toggleForgotModeLink" onclick="toggleForgotResetMode()">Reset with email instead</a>
+                    </p>
+                    <p class="auth-footer-prompt" style="margin-top:6px;">
+                        Remembered your password? <a class="auth-switch-link" onclick="openLoginFromForgot()">Back to Log In</a>
+                    </p>
                 </div>
 
                 <div class="auth-panel" id="panelPasswordRecovery">
